@@ -478,17 +478,40 @@
     }
 
     .day-card-header {
-      display: flex;
-      align-items: start;
-      justify-content: space-between;
-      gap: 5px;
+      display: block;
       min-height: 40px;
       margin-bottom: 9px;
     }
 
-    .day-card h3 {
-      margin: 0;
+    .day-select {
+      display: flex;
+      width: 100%;
+      align-items: start;
+      justify-content: space-between;
+      gap: 5px;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      color: inherit;
+      cursor: pointer;
+      font: inherit;
+      text-align: left;
+    }
+
+    .day-select:focus-visible {
+      outline: 2px solid #2f9c96;
+      outline-offset: 3px;
+      border-radius: 3px;
+    }
+
+    .day-select-label {
+      display: block;
+    }
+
+    .day-title {
+      display: block;
       font-size: 12px;
+      font-weight: 720;
       letter-spacing: -0.01em;
     }
 
@@ -575,6 +598,32 @@
       display: grid;
       grid-template-columns: minmax(0, 1.55fr) minmax(270px, 0.75fr);
       gap: 16px;
+    }
+
+    #day-details {
+      scroll-margin-top: 16px;
+    }
+
+    .detail-status {
+      margin: 0 0 12px;
+      padding: 9px 10px;
+      border: 1px solid #dfe8eb;
+      border-radius: 7px;
+      background: #f7f9fa;
+      color: #536873;
+      font-size: 11px;
+    }
+
+    .detail-status.is-incomplete {
+      border-color: #e8d8ae;
+      background: #fff9e9;
+      color: #70531e;
+    }
+
+    .missing-hour td,
+    .incomplete-hour td {
+      background: #fff8f6;
+      color: #8d403b;
     }
 
     .table-wrap {
@@ -798,7 +847,7 @@
       </div>
       <div class="header-meta">
         <span class="live-dot" aria-hidden="true"></span>
-        <span>Stage 3 · live ratings</span>
+        <span>Stage 4 · day details</span>
       </div>
     </div>
   </header>
@@ -810,7 +859,7 @@
         <h1 id="page-title">Plan around the weather.</h1>
         <p class="intro">A seven-day view of conditions that can affect lifts, pours, and roof work.</p>
       </div>
-      <span class="sample-label">Stage 3 threshold engine</span>
+      <span class="sample-label">Stage 4 day details</span>
     </section>
 
     <aside class="sample-banner" aria-label="Forecast and ratings status">
@@ -966,16 +1015,16 @@
     <section class="detail-section" aria-labelledby="detail-title">
       <div class="section-heading">
         <div>
-          <p class="eyebrow">Live hourly forecast · first forecast day</p>
+          <p class="eyebrow">Selected day · live forecast and rating triggers</p>
           <h2 id="detail-title">Day 1 conditions</h2>
           <p id="forecast-day-label">Loading the first forecast day…</p>
         </div>
-        <span class="settings-sample">Rating triggers shown in cards</span>
+        <span class="settings-sample">Hourly and threshold details</span>
       </div>
 
       <div class="detail-grid">
         <article class="panel panel-padding">
-          <h3 class="settings-title">Hourly weather · Day 1</h3>
+          <h3 class="settings-title" id="hourly-title">Hourly weather · Day 1</h3>
           <div class="table-wrap">
             <table>
               <caption>Live Open-Meteo data · <span id="forecast-timezone">jobsite local time</span> · hourly precipitation accumulation</caption>
@@ -998,22 +1047,10 @@
           </div>
         </article>
 
-        <aside class="panel panel-padding" aria-label="Daily rating guide">
-          <h3 class="settings-title">Rating guide</h3>
-          <div class="decision-list">
-            <div class="decision-item">
-              <div class="decision-title">Go <span class="rating-pill go">Within limits</span></div>
-              <p>All required forecast hours are present and conditions stay below caution thresholds.</p>
-            </div>
-            <div class="decision-item">
-              <div class="decision-title">Caution <span class="rating-pill caution">Review</span></div>
-              <p>A caution threshold is reached, or a required project limit has not been entered.</p>
-            </div>
-            <div class="decision-item">
-              <div class="decision-title">No-Go <span class="rating-pill no-go">Limit exceeded</span></div>
-              <p>At least one forecast hour reaches a configured hard limit or a No-Go screening threshold.</p>
-            </div>
-          </div>
+        <aside class="panel panel-padding" aria-label="Ratings and threshold details for the selected day">
+          <h3 class="settings-title" id="selected-rating-title">Activity ratings · Day 1</h3>
+          <p class="detail-status" id="selected-day-status" role="status" aria-live="polite">Loading selected day details…</p>
+          <div class="decision-list" id="selected-ratings"></div>
           <p class="fine-print">Weather screening only. Confirm current conditions, approved plans, and manufacturer limits onsite.</p>
         </aside>
       </div>
@@ -1022,7 +1059,7 @@
 
   <footer>
     <div class="footer-inner">
-      <span>Jobsite Weather Planner · Stage 3 threshold engine</span>
+      <span>Jobsite Weather Planner · Stage 4 day details</span>
       <span>Live forecast · screening ratings · no safety determination</span>
     </div>
   </footer>
@@ -1046,13 +1083,21 @@
         forecastStatus: document.getElementById("forecast-status"),
         forecastTimezone: document.getElementById("forecast-timezone"),
         dayGrid: document.getElementById("day-grid"),
+        detailTitle: document.getElementById("detail-title"),
+        hourlyTitle: document.getElementById("hourly-title"),
         hourlyRows: document.getElementById("hourly-rows"),
         locationName: document.getElementById("location-name"),
         mapStatus: document.getElementById("map-status"),
-        ratingStatus: document.getElementById("rating-status")
+        ratingStatus: document.getElementById("rating-status"),
+        selectedDayStatus: document.getElementById("selected-day-status"),
+        selectedRatingTitle: document.getElementById("selected-rating-title"),
+        selectedRatings: document.getElementById("selected-ratings")
       };
       let activeRequest;
       let currentHourly;
+      let currentDays = new Map();
+      let currentTimezone = "jobsite local time";
+      let selectedDate;
 
       function setForecastStatus(message, state) {
         elements.forecastStatus.textContent = message;
@@ -1068,12 +1113,12 @@
         elements.hourlyRows.replaceChildren(row);
       }
 
-      function formatNumber(value, digits, unit) {
+      function formatExactNumber(value, unit) {
         if (typeof value !== "number" || !Number.isFinite(value)) {
           return "—";
         }
 
-        return `${value.toFixed(digits)} ${unit}`;
+        return `${value} ${unit}`;
       }
 
       function describeWeatherCode(value) {
@@ -1149,7 +1194,7 @@
       }
 
       function compactNumber(value) {
-        return Number.isInteger(value) ? String(value) : value.toFixed(1);
+        return String(value);
       }
 
       function maxRow(rows, field) {
@@ -1226,7 +1271,7 @@
           noGoReasons.push(`${compactNumber(high.temperature_2m)}°F at ${high.time.slice(11, 16)} >95°F`);
         }
         if (wettest.precipitation >= 0.08) {
-          noGoReasons.push(`${wettest.precipitation.toFixed(2)} in/hour at ${wettest.time.slice(11, 16)} ≥0.08 in/hour`);
+          noGoReasons.push(`${compactNumber(wettest.precipitation)} in/hour at ${wettest.time.slice(11, 16)} ≥0.08 in/hour`);
         }
         if (concreteMinTemp !== undefined && low.temperature_2m < concreteMinTemp) {
           noGoReasons.push(`${compactNumber(low.temperature_2m)}°F at ${low.time.slice(11, 16)} below project minimum ${compactNumber(concreteMinTemp)}°F`);
@@ -1246,7 +1291,7 @@
           cautionReasons.push(`High ${compactNumber(high.temperature_2m)}°F at ${high.time.slice(11, 16)} (≥90°F)`);
         }
         if (wettest.precipitation >= 0.01) {
-          cautionReasons.push(`${wettest.precipitation.toFixed(2)} in/hour at ${wettest.time.slice(11, 16)} (≥0.01 in/hour)`);
+          cautionReasons.push(`${compactNumber(wettest.precipitation)} in/hour at ${wettest.time.slice(11, 16)} (≥0.01 in/hour)`);
         }
         if (cautionReasons.length > 0) {
           return { status: "Caution", reason: cautionReasons.join(" · ") };
@@ -1262,7 +1307,7 @@
 
         return {
           status: "Go",
-          reason: `${compactNumber(low.temperature_2m)}–${compactNumber(high.temperature_2m)}°F within 40–89°F${projectLimitsText} · peak precipitation ${wettest.precipitation.toFixed(2)} in/hour (<0.01).`
+          reason: `${compactNumber(low.temperature_2m)}–${compactNumber(high.temperature_2m)}°F within 40–89°F${projectLimitsText} · peak precipitation ${compactNumber(wettest.precipitation)} in/hour (<0.01).`
         };
       }
 
@@ -1293,7 +1338,7 @@
           noGoReasons.push(`${compactNumber(high.temperature_2m)}°F at ${high.time.slice(11, 16)} above product maximum ${compactNumber(maxTemp)}°F`);
         }
         if (wettest.precipitation >= 0.04) {
-          noGoReasons.push(`${wettest.precipitation.toFixed(2)} in/hour at ${wettest.time.slice(11, 16)} ≥0.04 in/hour`);
+          noGoReasons.push(`${compactNumber(wettest.precipitation)} in/hour at ${wettest.time.slice(11, 16)} ≥0.04 in/hour`);
         }
         if (noGoReasons.length > 0) {
           return { status: "No-Go", reason: noGoReasons.join(" · ") };
@@ -1316,7 +1361,7 @@
           }
         }
         if (wettest.precipitation >= 0.01) {
-          cautionReasons.push(`${wettest.precipitation.toFixed(2)} in/hour at ${wettest.time.slice(11, 16)} ≥0.01 in/hour`);
+          cautionReasons.push(`${compactNumber(wettest.precipitation)} in/hour at ${wettest.time.slice(11, 16)} ≥0.01 in/hour`);
         }
         if (cautionReasons.length > 0) {
           return { status: "Caution", reason: cautionReasons.join(" · ") };
@@ -1324,7 +1369,7 @@
 
         return {
           status: "Go",
-          reason: `Peak gust ${compactNumber(peak.wind_gusts_10m)} mph below 80% of ${compactNumber(windLimit)} mph limit · ${compactNumber(low.temperature_2m)}–${compactNumber(high.temperature_2m)}°F within ${compactNumber(minTemp)}–${compactNumber(maxTemp)}°F · peak precipitation ${wettest.precipitation.toFixed(2)} in/hour (<0.01).`
+          reason: `Peak gust ${compactNumber(peak.wind_gusts_10m)} mph below 80% of ${compactNumber(windLimit)} mph limit · ${compactNumber(low.temperature_2m)}–${compactNumber(high.temperature_2m)}°F within ${compactNumber(minTemp)}–${compactNumber(maxTemp)}°F · peak precipitation ${compactNumber(wettest.precipitation)} in/hour (<0.01).`
         };
       }
 
@@ -1347,7 +1392,9 @@
             time: hourly.time[index],
             temperature_2m: hourly.temperature_2m[index],
             precipitation: hourly.precipitation[index],
-            wind_gusts_10m: hourly.wind_gusts_10m[index]
+            wind_speed_10m: hourly.wind_speed_10m[index],
+            wind_gusts_10m: hourly.wind_gusts_10m[index],
+            weather_code: hourly.weather_code[index]
           });
         }
         return rows;
@@ -1377,32 +1424,43 @@
         }[status];
       }
 
-      function makeDayCard(dayNumber, date, ratings) {
+      function makeDayCard(dayData, selected) {
         const card = document.createElement("article");
-        card.className = dayNumber === 1 ? "day-card selected" : "day-card";
+        card.className = selected ? "day-card selected" : "day-card";
+        card.dataset.date = dayData.date;
 
         const header = document.createElement("div");
         header.className = "day-card-header";
-        const dateBlock = document.createElement("div");
-        const title = document.createElement("h3");
-        title.textContent = `Day ${dayNumber}`;
+        const select = document.createElement("button");
+        select.className = "day-select";
+        select.type = "button";
+        select.setAttribute("aria-pressed", String(selected));
+        select.setAttribute("aria-label", `Show details for Day ${dayData.dayNumber}, ${formatCalendarDate(dayData.date)}`);
+        const dateBlock = document.createElement("span");
+        dateBlock.className = "day-select-label";
+        const title = document.createElement("span");
+        title.className = "day-title";
+        title.setAttribute("role", "heading");
+        title.setAttribute("aria-level", "3");
+        title.textContent = `Day ${dayData.dayNumber}`;
         const dateLabel = document.createElement("span");
         dateLabel.className = "day-date";
-        dateLabel.textContent = formatCalendarDate(date);
+        dateLabel.textContent = `${formatCalendarDate(dayData.date)} · ${dayData.date}`;
         dateBlock.append(title, dateLabel);
-        header.append(dateBlock);
-        if (dayNumber === 1) {
-          const today = document.createElement("span");
-          today.className = "selected-tag";
-          today.textContent = "Today";
-          header.append(today);
-        }
+        select.append(dateBlock);
+        const selectedTag = document.createElement("span");
+        selectedTag.className = "selected-tag";
+        selectedTag.textContent = "Selected";
+        selectedTag.hidden = !selected;
+        select.append(selectedTag);
+        select.addEventListener("click", () => selectDay(dayData.date, true));
+        header.append(select);
         card.append(header);
 
         const activities = [
-          ["Crane lifts", ratings.crane],
-          ["Concrete", ratings.concrete],
-          ["Roofing", ratings.roofing]
+          ["Crane lifts", dayData.ratings.crane],
+          ["Concrete", dayData.ratings.concrete],
+          ["Roofing", dayData.ratings.roofing]
         ];
         for (const [label, rating] of activities) {
           const row = document.createElement("div");
@@ -1426,7 +1484,8 @@
       function renderDailyRatings(hourly) {
         const settings = getSettings();
         const firstDate = hourly.time[0].slice(0, 10);
-        const cards = [];
+        const previousSelectedDate = selectedDate;
+        const days = [];
         let completeDayCount = 0;
 
         for (let offset = 0; offset < 7; offset += 1) {
@@ -1449,17 +1508,157 @@
           if (Object.values(ratings).every(rating => rating.status !== "No rating")) {
             completeDayCount += 1;
           }
-          cards.push(makeDayCard(offset + 1, date, ratings));
+          days.push({
+            dayNumber: offset + 1,
+            date,
+            rows,
+            ratings
+          });
         }
 
-        elements.dayGrid.replaceChildren(...cards);
+        currentDays = new Map(days.map(day => [day.date, day]));
+        selectedDate = currentDays.has(previousSelectedDate) ? previousSelectedDate : firstDate;
+        elements.dayGrid.replaceChildren(...days.map(day => makeDayCard(day, day.date === selectedDate)));
         elements.ratingStatus.textContent = `Live forecast ratings · ${completeDayCount} of 7 days have complete required data for all activities. Incomplete activity data is shown as No rating.`;
+        selectDay(selectedDate);
+      }
+
+      function renderHourlyTable(day, hourly) {
+        const indexesByHour = new Map();
+        hourly.time.forEach((time, index) => {
+          if (time.slice(0, 10) === day.date) {
+            indexesByHour.set(time.slice(11, 16), index);
+          }
+        });
+
+        const rows = [];
+        let availableHours = 0;
+        for (let hour = 7; hour < 17; hour += 1) {
+          const label = `${String(hour).padStart(2, "0")}:00`;
+          const index = indexesByHour.get(label);
+          const row = document.createElement("tr");
+          const values = index === undefined
+            ? [label, "—", "—", "—", "—", "No forecast data"]
+            : [
+                label,
+                formatExactNumber(hourly.temperature_2m[index], "°F"),
+                formatExactNumber(hourly.precipitation[index], "in"),
+                formatExactNumber(hourly.wind_speed_10m[index], "mph"),
+                formatExactNumber(hourly.wind_gusts_10m[index], "mph"),
+                describeWeatherCode(hourly.weather_code[index])
+              ];
+
+          if (index === undefined) {
+            row.className = "missing-hour";
+          } else {
+            availableHours += 1;
+            const fields = ["temperature_2m", "precipitation", "wind_speed_10m", "wind_gusts_10m", "weather_code"];
+            if (fields.some(field => !Number.isFinite(hourly[field][index]))) {
+              row.className = "incomplete-hour";
+            }
+          }
+
+          for (const value of values) {
+            const cell = document.createElement("td");
+            cell.textContent = value;
+            row.append(cell);
+          }
+          rows.push(row);
+        }
+
+        if (availableHours === 0) {
+          showTableMessage(`No hourly forecast values are available for ${formatCalendarDate(day.date)}.`);
+        } else {
+          elements.hourlyRows.replaceChildren(...rows);
+        }
+      }
+
+      function renderSelectedDay(day) {
+        const activities = [
+          ["Crane lifts", day.ratings.crane],
+          ["Concrete pours", day.ratings.concrete],
+          ["Roofing", day.ratings.roofing]
+        ];
+        elements.detailTitle.textContent = `Day ${day.dayNumber} conditions`;
+        elements.hourlyTitle.textContent = `Hourly weather · Day ${day.dayNumber}`;
+        elements.selectedRatingTitle.textContent = `Activity ratings · Day ${day.dayNumber}`;
+        elements.forecastDay.textContent = `${formatCalendarDate(day.date)} · ${day.date} · ${currentTimezone}`;
+
+        const withheld = activities.filter(([, rating]) => rating.status === "No rating");
+        if (day.rows.length < 10) {
+          const missing = 10 - day.rows.length;
+          elements.selectedDayStatus.textContent = `${missing} of 10 work-window hours are missing. Activity ratings are withheld until required data is complete.`;
+          elements.selectedDayStatus.className = "detail-status is-incomplete";
+        } else if (withheld.length > 0) {
+          elements.selectedDayStatus.textContent = "One or more activity ratings are withheld because forecast data or project settings are incomplete. See the activity details.";
+          elements.selectedDayStatus.className = "detail-status is-incomplete";
+        } else if (day.rows.some(row =>
+          ["temperature_2m", "precipitation", "wind_speed_10m", "wind_gusts_10m", "weather_code"]
+            .some(field => !Number.isFinite(row[field]))
+        )) {
+          elements.selectedDayStatus.textContent = "One or more hourly readings are unavailable. Activity ratings use the required values that are present.";
+          elements.selectedDayStatus.className = "detail-status is-incomplete";
+        } else {
+          elements.selectedDayStatus.textContent = "All required forecast values are available for this work window. Review each activity's threshold details below.";
+          elements.selectedDayStatus.className = "detail-status";
+        }
+
+        const summaries = activities.map(([label, rating]) => {
+          const item = document.createElement("div");
+          item.className = "decision-item";
+          const heading = document.createElement("div");
+          heading.className = "decision-title";
+          heading.append(document.createTextNode(label));
+          const badge = document.createElement("span");
+          badge.className = `rating-pill ${statusClass(rating.status)}`;
+          badge.textContent = rating.status;
+          heading.append(badge);
+          const reason = document.createElement("p");
+          reason.textContent = rating.reason;
+          item.append(heading, reason);
+          return item;
+        });
+
+        elements.selectedRatings.replaceChildren(...summaries);
+        elements.forecastTimezone.textContent = currentTimezone;
+      }
+
+      function selectDay(date, scrollToDetail = false) {
+        const day = currentDays.get(date);
+        if (!day) {
+          return;
+        }
+
+        selectedDate = date;
+        for (const card of elements.dayGrid.querySelectorAll(".day-card")) {
+          const selected = card.dataset.date === date;
+          card.classList.toggle("selected", selected);
+          const button = card.querySelector(".day-select");
+          button.setAttribute("aria-pressed", String(selected));
+          button.querySelector(".selected-tag").hidden = !selected;
+        }
+        renderSelectedDay(day);
+        renderHourlyTable(day, currentHourly);
+
+        if (scrollToDetail && window.matchMedia("(max-width: 900px)").matches) {
+          const behavior = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
+          elements.detailTitle.scrollIntoView({ behavior, block: "start" });
+        }
       }
 
       function setCalendarMessage(message) {
         currentHourly = undefined;
+        currentDays = new Map();
+        selectedDate = undefined;
         elements.dayGrid.replaceChildren();
         elements.ratingStatus.textContent = message;
+        elements.detailTitle.textContent = "Forecast details";
+        elements.hourlyTitle.textContent = "Hourly weather";
+        elements.forecastDay.textContent = message;
+        elements.selectedRatingTitle.textContent = "Activity ratings";
+        elements.selectedDayStatus.textContent = message;
+        elements.selectedDayStatus.className = "detail-status";
+        elements.selectedRatings.replaceChildren();
       }
 
       function recalculateRatings() {
@@ -1472,50 +1671,15 @@
         const hourly = validateForecast(forecast);
         currentHourly = hourly;
         const forecastDate = hourly.time[0].slice(0, 10);
-        const workHours = [];
-
-        for (let index = 0; index < hourly.time.length; index += 1) {
-          const localTime = hourly.time[index];
-          const hour = Number(localTime.slice(11, 13));
-          if (localTime.slice(0, 10) === forecastDate && hour >= 7 && hour < 17) {
-            workHours.push(index);
-          }
-        }
-
-        elements.hourlyRows.replaceChildren();
-        if (workHours.length === 0) {
-          showTableMessage("No hourly forecast values are available in the 07:00–17:00 work window for this forecast day.");
-        } else {
-          for (const index of workHours) {
-            const row = document.createElement("tr");
-            const cells = [
-              hourly.time[index].slice(11, 16),
-              formatNumber(hourly.temperature_2m[index], 0, "°F"),
-              formatNumber(hourly.precipitation[index], 2, "in"),
-              formatNumber(hourly.wind_speed_10m[index], 0, "mph"),
-              formatNumber(hourly.wind_gusts_10m[index], 0, "mph"),
-              describeWeatherCode(hourly.weather_code[index])
-            ];
-
-            for (const value of cells) {
-              const cell = document.createElement("td");
-              cell.textContent = value;
-              row.append(cell);
-            }
-            elements.hourlyRows.append(row);
-          }
-        }
-
-        const timezone = typeof forecast.timezone === "string" ? forecast.timezone : "jobsite local time";
-        elements.forecastTimezone.textContent = timezone;
-        elements.forecastDay.textContent = `${forecastDate} · ${timezone}`;
+        currentTimezone = typeof forecast.timezone === "string" ? forecast.timezone : "jobsite local time";
+        elements.forecastTimezone.textContent = currentTimezone;
         elements.coordinates.textContent = `${latitude.toFixed(4)}, ${longitude.toFixed(4)}`;
         renderDailyRatings(hourly);
         if (elements.mapStatus.textContent.includes("Loading the selected location's forecast")) {
           elements.mapStatus.textContent = `Forecast updated for ${latitude.toFixed(4)}, ${longitude.toFixed(4)}.`;
           elements.mapStatus.classList.remove("is-error");
         }
-        setForecastStatus(`Live forecast loaded from Open-Meteo · ${timezone}.`, "success");
+        setForecastStatus(`Live forecast loaded from Open-Meteo · ${currentTimezone}.`, "success");
       }
 
       async function loadForecast(latitude, longitude) {
