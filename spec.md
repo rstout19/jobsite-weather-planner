@@ -1,27 +1,34 @@
 # Jobsite Weather Planner
 
+## Overview
+
+A browser-based planner for screening crane lifts, concrete pours, and roofing against the next seven local days of hourly weather. Users start at Provo, Utah, can choose another location on a Leaflet/OpenStreetMap map, and review daily ratings with the forecast conditions behind them. Ratings are planning indicators only, not authorization to perform work.
+
 ## Purpose
 
 Help a site planner screen the next seven days of weather at a jobsite and identify days that may be suitable for crane lifts, concrete pours, and roofing. Ratings are planning indicators only; they do not replace the lift plan, project specifications, manufacturer instructions, or an onsite safety decision.
 
 ## First-draft experience
 
-- Open a clickable map centered on Provo, Utah, with a marker at **40.2338, -111.6585**.
+- Open a clickable **Leaflet** map using **OpenStreetMap** tiles, centered on Provo, Utah, with a marker at **40.2338, -111.6585**.
 - Clicking the map moves the jobsite marker, displays the selected latitude and longitude, and loads a forecast for that location.
 - Show seven local calendar days of hourly forecast data, starting with the current local day.
 - Show one daily **Go**, **Caution**, or **No-Go** rating for each activity. Selecting a day opens its hourly weather and the conditions that drove each rating.
-- Evaluate the default work window of **07:00–17:00 local time**. The first draft may keep this window fixed.
+- Evaluate the fixed work window **[07:00, 17:00)** in the jobsite's local timezone; include the 07:00 hour and exclude the 17:00 hour.
+- Provide session-only controls for project-specific limits: crane maximum permitted wind gust; concrete cold-/hot-weather plan and any project-specific limits; roofing maximum permitted wind gust and approved installation temperature range. Do not persist these values; missing required limits must not produce Go ratings.
+- Keep the spec's screening cutoffs fixed in the first version and label them as planner heuristics, not regulatory limits. Project-specific equipment, material, and plan limits may be entered for the current session and take precedence where applicable.
 - If forecast data is unavailable, show an explicit error and do not present stale data as current.
+- If any required hourly value is missing for an evaluated hour, show a data-gap notice and withhold that activity's rating rather than rating incomplete data.
 
 ## Forecast data
 
-Use the Open-Meteo Forecast API with the selected latitude and longitude, a seven-day forecast, and automatic local timezone handling. Request hourly temperature at 2 m, precipitation, wind speed and wind gusts at 10 m, and weather code. Treat precipitation as the amount accumulated during each forecast hour. Display units clearly; use °F, mph, and inches in the interface, converting API values as needed.
+Use the standard Open-Meteo Forecast API with the selected latitude and longitude, `forecast_days=7`, and `timezone=auto`. Request hourly `temperature_2m`, `precipitation`, `wind_speed_10m`, `wind_gusts_10m`, and `weather_code`, using `temperature_unit=fahrenheit`, `wind_speed_unit=mph`, and `precipitation_unit=inch`. Treat precipitation as the amount accumulated during each forecast hour and apply precipitation thresholds to all Open-Meteo precipitation, including snow. Display units clearly.
 
 Source: [Open-Meteo Forecast API documentation](https://open-meteo.com/en/docs).
 
 ## Daily activity ratings
 
-For each activity, evaluate forecast hours that overlap the work window. Use **No-Go** if any No-Go condition applies, otherwise **Caution** if any caution condition applies, otherwise **Go**. Missing required project limits must never produce an unqualified Go. Show the triggering hourly value(s) and the threshold alongside each rating.
+For each activity, evaluate forecast hours in the work window. Use **No-Go** if any No-Go condition applies, otherwise **Caution** if any caution condition applies, otherwise **Go**. Missing required project limits must never produce an unqualified Go. Withhold a rating if required hourly forecast data is missing. Show the triggering hourly value(s) and the threshold alongside each rating.
 
 These are conservative first-draft screening rules, not universal regulatory limits. Project-specific requirements and the applicable equipment or material instructions take precedence. Wind thresholds are entered project limits; do not assume one limit applies to every crane or roofing system.
 
@@ -45,8 +52,8 @@ Screen the forecast hourly air temperature and precipitation during the work win
 
 | Rating | Rule |
 |---|---|
-| Go | All forecast temperatures are 40–89°F and hourly precipitation stays below 0.01 in. |
-| Caution | Any temperature is below 40°F or at least 90°F, or hourly precipitation is at least 0.01 in but below 0.08 in. |
+| Go | All forecast temperatures are 40–89°F and hourly precipitation stays below 0.01 in per forecast hour. |
+| Caution | Any temperature is below 40°F or at least 90°F, or hourly precipitation is at least 0.01 in but below 0.08 in per forecast hour. |
 | No-Go | Any temperature is at or below 32°F without a project-approved cold-weather plan; any temperature is above 95°F; or precipitation is at least 0.08 in per forecast hour. |
 
 The 40°F cold-weather screening point is based on ACI's cold-weather concrete guidance. The 90°F and 95°F hot-weather cutoffs and precipitation bands are provisional planner heuristics, not universal ACI acceptance limits. A project-approved cold-/hot-weather plan, mix requirements, and placement/finishing requirements supersede these defaults; if such limits are more restrictive, apply them.
@@ -69,11 +76,11 @@ Sources: [OSHA 29 CFR 1926.501, Duty to have fall protection](https://www.osha.g
 
 ## Clickable day breakdown
 
-Selecting a day opens a breakdown for each activity with:
+Selecting a day opens a table breakdown for each activity with:
 
 - The day's hourly temperature, precipitation, wind speed, and gusts for the work window.
 - The rating, each matched threshold, and the hour(s) that triggered it.
-- A clear notice when a required project limit is missing or forecast data is incomplete.
+- A clear notice when a required project limit is missing or forecast data is incomplete; withhold the affected rating if required hourly values are missing.
 
 ## Hand-worked Day 1 validation
 
@@ -91,3 +98,46 @@ Use this synthetic example to verify the rating rules; it is not a live forecast
 - User accounts, project collaboration, notifications, saved locations, and historical weather.
 - Live onsite weather sensors or verification of actual roof/surface conditions.
 - Permits, OSHA compliance determinations, or replacing a qualified person's judgment.
+
+## Build stages
+
+### Stage 1: Static layout mockup with placeholder data
+
+Build the page structure, responsive layout, Provo map placeholder, seven-day rating calendar, project-limit controls, and hourly table using clearly labeled sample data.
+
+**Verify after Stage 1:**
+
+- The page shows the Provo coordinates, all three activities, seven sample days, and the fixed local work window.
+- Placeholder ratings and hourly values are visibly identified as sample data; no live API request is made.
+- Project-limit controls are usable and their values are session-only.
+
+### Stage 2: Leaflet map click and live Open-Meteo API fetch
+
+Replace the map placeholder with Leaflet and OpenStreetMap tiles. A map click updates the selected coordinates and fetches the seven-day hourly forecast from Open-Meteo using the specified variables, imperial units, and `timezone=auto`.
+
+**Verify after Stage 2:**
+
+- The initial map center and marker match **40.2338, -111.6585**; clicking elsewhere updates the displayed coordinates and forecast location.
+- The request includes all specified hourly fields, seven forecast days, imperial units, and automatic timezone.
+- Returned hourly timestamps are interpreted in the selected jobsite's local timezone and precipitation is treated as an hourly accumulation.
+
+### Stage 3: Daily threshold engine and 7-day Go/Caution/No-Go calendar ratings
+
+Implement the activity thresholds and aggregate hourly conditions into daily ratings for all seven forecast days.
+
+**Verify after Stage 3:**
+
+- The hand-worked Day 1 case returns **Caution** for crane lifts, **Go** for concrete pours, and **No-Go** for roofing.
+- Test values at, below, and above each threshold, including crane/roofing wind limits, concrete temperature and precipitation bands, and roofing temperature buffers.
+- No-Go takes precedence over Caution; missing required limits never produce Go; incomplete required hourly data produces no rating.
+- Each day shows a separate rating for crane lifts, concrete pours, and roofing.
+
+### Stage 4: Clickable day-detail breakdown, error states, and mobile polish
+
+Make each day selectable and show its hourly table and rating triggers. Add explicit API and missing-data states, then polish the layout for mobile screens.
+
+**Verify after Stage 4:**
+
+- Selecting each day shows the correct hourly data, rating, threshold, and triggering hour(s).
+- API failures, incomplete forecast hours, and missing project limits are communicated clearly; stale data is not presented as current and incomplete data is not rated.
+- The map, calendar, controls, and detail table remain usable at mobile viewport sizes.

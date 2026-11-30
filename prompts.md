@@ -4,3 +4,9 @@
 - **Asked:** Initialize a Git repository on `main`, create `prompts.md`, `index.html`, and `spec.md`, draft the Jobsite Weather Planner requirements, stage `AGENTS.md` and the three files, and make the initial commit without writing HTML/JS.
   **Changed:** Drafted `spec.md` with the map default, Open-Meteo forecast, activity rating rules and sources, day breakdown, hand-worked validation case, and out-of-scope list; kept `index.html` empty; staged all four requested files and created the initial commit.
   **Worked:** Yes.
+- **Asked:** Read `spec.md`, do not write code, review all seven sections, and ask concise questions about missing API parameters, edge cases, UI details, or ambiguities before building.
+  **Changed:** Reviewed the full spec and clarified API/timezone defaults, the [07:00, 17:00) local work window, session-only project-limit inputs, fixed labeled heuristics, precipitation including snow, Leaflet/OpenStreetMap, a table breakdown, and withholding ratings for incomplete forecast hours. No code or spec changed.
+  **Worked:** Yes.
+- **Asked:** Update `spec.md` with the clarified decisions, add a short overview and four build stages with verification checks, log this request, and run `git add -A && git commit -m "Finalize spec and add 4-stage build plan"`.
+  **Changed:** Updated the overview, API settings, session-only controls, work-window boundaries, fixed heuristic policy, precipitation scope, map and table details, incomplete-data behavior, and four staged build/verification plans. Staged all changes and created the requested commit.
+  **Worked:** Yes.
