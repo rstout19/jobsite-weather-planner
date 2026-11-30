@@ -13,3 +13,6 @@
 - **Asked:** Build only Stage 1 from `spec.md` in `index.html` using placeholder data, do not print code in chat, log this prompt, and run `git add -A && git commit -m "Stage 1: Static layout mockup"`.
   **Changed:** Added a responsive static mockup with Provo map illustration, editable session-only sample limit fields, seven-day sample ratings, and a Day 1 hourly table; no scripts, map library, or live API calls. Staged all changes and created the requested commit.
   **Worked:** Yes.
+- **Asked:** Build Stage 2 in `index.html` with a Leaflet map, movable pin, and live Open-Meteo fetch defaulting to Provo with Fahrenheit, mph, and automatic timezone; log the request and commit with the requested message.
+  **Changed:** Added an interactive Leaflet/OpenStreetMap map, draggable/click-to-move marker, and live seven-day hourly Open-Meteo request with specified fields and units. The hourly table now displays live data while activity ratings remain labeled placeholders. Staged all changes and created the requested commit.
+  **Worked:** Yes — browser-verified the default Provo request and a map-click location update, including API parameters and live hourly rows.

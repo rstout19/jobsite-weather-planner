@@ -6,6 +6,7 @@
   <meta name="theme-color" content="#f3f6f7">
   <meta name="description" content="A weather planning mockup for construction jobsites.">
   <title>Jobsite Weather Planner</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
   <style>
     :root {
       color-scheme: light;
@@ -229,14 +230,11 @@
       background: #eaf1e4;
     }
 
-    .map-placeholder svg {
-      display: block;
-      width: 100%;
-      height: 100%;
+    #map {
+      z-index: 1;
     }
 
-    .map-chip,
-    .map-attribution {
+    .map-chip {
       position: absolute;
       padding: 6px 9px;
       border: 1px solid rgb(255 255 255 / 75%);
@@ -246,18 +244,41 @@
       color: #445b64;
       font-size: 10px;
       font-weight: 650;
-    }
-
-    .map-chip {
+      z-index: 500;
+      pointer-events: none;
       top: 11px;
       left: 11px;
     }
 
-    .map-attribution {
-      right: 9px;
-      bottom: 8px;
-      font-size: 9px;
-      font-weight: 550;
+    .map-status,
+    .forecast-status {
+      margin: 11px 0 0;
+      color: var(--muted);
+      font-size: 11px;
+    }
+
+    .forecast-status {
+      padding: 10px 12px;
+      border: 1px solid #dfe8eb;
+      border-radius: 7px;
+      background: #f7f9fa;
+    }
+
+    .forecast-status.is-loading {
+      border-color: #d7e6ea;
+      background: #f0f7f8;
+      color: #355a68;
+    }
+
+    .forecast-status.is-success {
+      border-color: #cfe5d6;
+      background: #f0f8f2;
+      color: #286344;
+    }
+
+    .forecast-status.is-error,
+    .map-status.is-error {
+      color: #9d332e;
     }
 
     .location-line {
@@ -759,7 +780,7 @@
       </div>
       <div class="header-meta">
         <span class="live-dot" aria-hidden="true"></span>
-        <span>Static preview</span>
+        <span>Stage 2 · live forecast</span>
       </div>
     </div>
   </header>
@@ -767,18 +788,18 @@
   <main>
     <section class="page-heading" aria-labelledby="page-title">
       <div>
-        <p class="eyebrow">Field planning · Provo, Utah</p>
+        <p class="eyebrow">Field planning · <span id="current-location-label">Provo, Utah</span></p>
         <h1 id="page-title">Plan around the weather.</h1>
         <p class="intro">A seven-day view of conditions that can affect lifts, pours, and roof work.</p>
       </div>
-      <span class="sample-label">Stage 1 mockup</span>
+      <span class="sample-label">Stage 2 integration</span>
     </section>
 
-    <aside class="sample-banner" aria-label="Sample data notice">
+    <aside class="sample-banner" aria-label="Forecast and ratings status">
       <span class="sample-icon" aria-hidden="true">i</span>
       <div>
-        <strong>Sample data · not a live forecast</strong>
-        <p>This static preview uses placeholder weather and ratings. The map, forecast, and rating controls do not update yet.</p>
+        <strong>Live forecast · sample ratings</strong>
+        <p>The map and hourly table use live Open-Meteo data. Calendar ratings and explanations remain placeholders until Stage 3.</p>
       </div>
     </aside>
 
@@ -787,37 +808,19 @@
         <div class="panel-heading">
           <div>
             <h2>Jobsite location</h2>
-            <p>Map preview · location selection arrives in Stage 2</p>
+            <p>Click the map or drag the pin to update the forecast.</p>
           </div>
-          <span class="settings-sample">Placeholder map</span>
+          <span class="settings-sample">Leaflet · OSM</span>
         </div>
-        <div class="map-placeholder" role="img" aria-label="Static illustrated map preview centered on Provo, Utah. Map interaction is not available in this mockup.">
-          <span class="map-chip">PROVO · UTAH COUNTY</span>
-          <svg viewBox="0 0 820 330" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-            <rect width="820" height="330" fill="#eaf1e4"/>
-            <path d="M0 50h820M0 150h820M0 260h820M95 0v330M245 0v330M425 0v330M600 0v330M760 0v330" stroke="#dbe7d4" stroke-width="2"/>
-            <path d="M0 103c113-35 161 8 250-4s145-58 251-31 171 13 319-12M-20 213c112-35 200 23 297 0s174-49 290-16 169 4 278-28" fill="none" stroke="#ffffff" stroke-width="13" stroke-linecap="round"/>
-            <path d="M0 103c113-35 161 8 250-4s145-58 251-31 171 13 319-12M-20 213c112-35 200 23 297 0s174-49 290-16 169 4 278-28" fill="none" stroke="#d0d9d4" stroke-width="2" stroke-linecap="round"/>
-            <path d="M365-12c-18 50 24 65 5 113s-42 63-17 108 31 73 11 133" fill="none" stroke="#a9d8d6" stroke-width="12" stroke-linecap="round"/>
-            <path d="M365-12c-18 50 24 65 5 113s-42 63-17 108 31 73 11 133" fill="none" stroke="#d8efeb" stroke-width="5" stroke-linecap="round"/>
-            <path d="M504 174c35-21 75-16 99 5 18 16 22 47 7 66-15 18-51 26-86 12-36-14-49-54-20-83Z" fill="#d2e6c6"/>
-            <path d="M681 5l52 0 0 38-52 0zM40 232l74 0 0 42-74 0zM650 235l78 0 0 38-78 0zM535 60l61 0 0 35-61 0z" fill="#e2eadc"/>
-            <text x="64" y="82" fill="#70857b" font-size="12" font-family="system-ui, sans-serif">N UNIVERSITY AVE</text>
-            <text x="526" y="147" fill="#70857b" font-size="12" font-family="system-ui, sans-serif">CENTER ST</text>
-            <text x="534" y="222" fill="#66865a" font-size="13" font-weight="650" font-family="system-ui, sans-serif">CITY PARK</text>
-            <text x="106" y="188" fill="#73857c" font-size="13" font-family="system-ui, sans-serif">PROVO</text>
-            <circle cx="414" cy="164" r="22" fill="#147b78" opacity=".14"/>
-            <circle cx="414" cy="164" r="11" fill="#ffffff"/>
-            <circle cx="414" cy="164" r="7" fill="#147b78"/>
-            <path d="M414 153c-8 0-14 6-14 14 0 10 14 23 14 23s14-13 14-23c0-8-6-14-14-14Z" fill="#147b78" transform="translate(0 -20)"/>
-            <circle cx="414" cy="147" r="4" fill="white"/>
-          </svg>
-          <span class="map-attribution">Illustrative preview · not a live map</span>
+        <div id="map" class="map-placeholder" role="application" aria-label="Interactive map centered on Provo, Utah">
+          <span class="map-chip">CLICK MAP OR DRAG PIN</span>
         </div>
         <div class="location-line">
-          <div class="location-name"><span class="location-pin" aria-hidden="true">●</span> Provo, UT</div>
-          <span class="coordinates">40.2338, -111.6585</span>
+          <div class="location-name"><span class="location-pin" aria-hidden="true">●</span> <span id="location-name">Provo, UT</span></div>
+          <span class="coordinates" id="coordinates">40.2338, -111.6585</span>
         </div>
+        <p class="map-status" id="map-status" role="status" aria-live="polite">Map centered on Provo, Utah.</p>
+        <p class="forecast-status is-loading" id="forecast-status" role="status" aria-live="polite">Loading live forecast…</p>
       </article>
 
       <article class="panel panel-padding settings-panel">
@@ -881,9 +884,9 @@
     <section class="calendar-section" aria-labelledby="calendar-title">
       <div class="section-heading">
         <div>
-          <p class="eyebrow">Seven-day outlook · placeholder</p>
+          <p class="eyebrow">Seven-day outlook · sample ratings</p>
           <h2 id="calendar-title">Daily work ratings</h2>
-          <p>Sample screening ratings for the selected work window.</p>
+          <p>Rating calculations arrive in Stage 3; these values are placeholders.</p>
         </div>
         <span class="window-badge">Work window · 07:00–17:00 local <span aria-hidden="true">·</span> [start, end)</span>
       </div>
@@ -937,11 +940,11 @@
     <section class="detail-section" aria-labelledby="detail-title">
       <div class="section-heading">
         <div>
-          <p class="eyebrow">Static preview · no day selection yet</p>
+          <p class="eyebrow">Live hourly forecast · first forecast day</p>
           <h2 id="detail-title">Day 1 conditions</h2>
-          <p>Hourly placeholder values during the 07:00–17:00 local work window.</p>
+          <p id="forecast-day-label">Loading the first forecast day…</p>
         </div>
-        <span class="settings-sample">All values are sample data</span>
+        <span class="settings-sample">Ratings remain sample data</span>
       </div>
 
       <div class="detail-grid">
@@ -949,11 +952,11 @@
           <h3 class="settings-title">Hourly weather · Day 1</h3>
           <div class="table-wrap">
             <table>
-              <caption>Provo, UT · illustrative values only · precipitation shown as hourly accumulation</caption>
+              <caption>Live Open-Meteo data · <span id="forecast-timezone">jobsite local time</span> · hourly precipitation accumulation</caption>
               <thead>
                 <tr><th scope="col">Local time</th><th scope="col">Temp</th><th scope="col">Precip.</th><th scope="col">Wind</th><th scope="col">Gusts</th><th scope="col">Conditions</th></tr>
               </thead>
-              <tbody>
+              <tbody id="hourly-rows">
                 <tr><td>07:00</td><td>44°F</td><td>0.00 in</td><td>4 mph</td><td>8 mph</td><td>Clear</td></tr>
                 <tr><td>08:00</td><td>49°F</td><td>0.00 in</td><td>5 mph</td><td>10 mph</td><td>Clear</td></tr>
                 <tr><td>09:00</td><td>55°F</td><td>0.00 in</td><td>6 mph</td><td>12 mph</td><td>Sunny</td></tr>
@@ -993,9 +996,256 @@
 
   <footer>
     <div class="footer-inner">
-      <span>Jobsite Weather Planner · static Stage 1 mockup</span>
-      <span>Sample content only · no live weather or safety determination</span>
+      <span>Jobsite Weather Planner · Stage 2 integration</span>
+      <span>Live forecast · sample ratings · no safety determination</span>
     </div>
   </footer>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <script>
+    (() => {
+      "use strict";
+
+      const defaultLocation = { lat: 40.2338, lon: -111.6585 };
+      const hourlyFields = [
+        "temperature_2m",
+        "precipitation",
+        "wind_speed_10m",
+        "wind_gusts_10m",
+        "weather_code"
+      ];
+      const elements = {
+        coordinates: document.getElementById("coordinates"),
+        currentLocation: document.getElementById("current-location-label"),
+        forecastDay: document.getElementById("forecast-day-label"),
+        forecastStatus: document.getElementById("forecast-status"),
+        forecastTimezone: document.getElementById("forecast-timezone"),
+        hourlyRows: document.getElementById("hourly-rows"),
+        locationName: document.getElementById("location-name"),
+        mapStatus: document.getElementById("map-status")
+      };
+      let activeRequest;
+
+      function setForecastStatus(message, state) {
+        elements.forecastStatus.textContent = message;
+        elements.forecastStatus.className = `forecast-status is-${state}`;
+      }
+
+      function showTableMessage(message) {
+        const row = document.createElement("tr");
+        const cell = document.createElement("td");
+        cell.colSpan = 6;
+        cell.textContent = message;
+        row.append(cell);
+        elements.hourlyRows.replaceChildren(row);
+      }
+
+      function formatNumber(value, digits, unit) {
+        if (typeof value !== "number" || !Number.isFinite(value)) {
+          return "—";
+        }
+
+        return `${value.toFixed(digits)} ${unit}`;
+      }
+
+      function describeWeatherCode(value) {
+        const labels = {
+          0: "Clear",
+          1: "Mostly clear",
+          2: "Partly cloudy",
+          3: "Overcast",
+          45: "Fog",
+          48: "Rime fog",
+          51: "Light drizzle",
+          53: "Drizzle",
+          55: "Heavy drizzle",
+          56: "Freezing drizzle",
+          57: "Heavy freezing drizzle",
+          61: "Light rain",
+          63: "Rain",
+          65: "Heavy rain",
+          66: "Freezing rain",
+          67: "Heavy freezing rain",
+          71: "Light snow",
+          73: "Snow",
+          75: "Heavy snow",
+          77: "Snow grains",
+          80: "Light rain showers",
+          81: "Rain showers",
+          82: "Heavy rain showers",
+          85: "Snow showers",
+          86: "Heavy snow showers",
+          95: "Thunderstorm",
+          96: "Thunderstorm with hail",
+          99: "Heavy thunderstorm with hail"
+        };
+
+        return labels[value] ?? (value == null ? "Unavailable" : `Weather code ${value}`);
+      }
+
+      function validateForecast(forecast) {
+        const hourly = forecast?.hourly;
+        if (!hourly || !Array.isArray(hourly.time) || hourly.time.length === 0) {
+          throw new Error("The response did not contain hourly forecast times.");
+        }
+
+        for (const field of hourlyFields) {
+          if (!Array.isArray(hourly[field]) || hourly[field].length !== hourly.time.length) {
+            throw new Error(`The response did not contain complete hourly ${field} data.`);
+          }
+        }
+
+        return hourly;
+      }
+
+      function renderForecast(forecast, latitude, longitude) {
+        const hourly = validateForecast(forecast);
+        const forecastDate = hourly.time[0].slice(0, 10);
+        const workHours = [];
+
+        for (let index = 0; index < hourly.time.length; index += 1) {
+          const localTime = hourly.time[index];
+          const hour = Number(localTime.slice(11, 13));
+          if (localTime.slice(0, 10) === forecastDate && hour >= 7 && hour < 17) {
+            workHours.push(index);
+          }
+        }
+
+        elements.hourlyRows.replaceChildren();
+        if (workHours.length === 0) {
+          showTableMessage("No hourly forecast values are available in the 07:00–17:00 work window for this forecast day.");
+        } else {
+          for (const index of workHours) {
+            const row = document.createElement("tr");
+            const cells = [
+              hourly.time[index].slice(11, 16),
+              formatNumber(hourly.temperature_2m[index], 0, "°F"),
+              formatNumber(hourly.precipitation[index], 2, "in"),
+              formatNumber(hourly.wind_speed_10m[index], 0, "mph"),
+              formatNumber(hourly.wind_gusts_10m[index], 0, "mph"),
+              describeWeatherCode(hourly.weather_code[index])
+            ];
+
+            for (const value of cells) {
+              const cell = document.createElement("td");
+              cell.textContent = value;
+              row.append(cell);
+            }
+            elements.hourlyRows.append(row);
+          }
+        }
+
+        const timezone = typeof forecast.timezone === "string" ? forecast.timezone : "jobsite local time";
+        elements.forecastTimezone.textContent = timezone;
+        elements.forecastDay.textContent = `${forecastDate} · ${timezone}`;
+        elements.coordinates.textContent = `${latitude.toFixed(4)}, ${longitude.toFixed(4)}`;
+        if (elements.mapStatus.textContent.includes("Loading the selected location's forecast")) {
+          elements.mapStatus.textContent = `Forecast updated for ${latitude.toFixed(4)}, ${longitude.toFixed(4)}.`;
+          elements.mapStatus.classList.remove("is-error");
+        }
+        setForecastStatus(`Live forecast loaded from Open-Meteo · ${timezone}.`, "success");
+      }
+
+      async function loadForecast(latitude, longitude) {
+        if (activeRequest) {
+          activeRequest.abort();
+        }
+        const controller = new AbortController();
+        activeRequest = controller;
+
+        showTableMessage("Loading live hourly forecast…");
+        elements.forecastDay.textContent = "Loading the first forecast day…";
+        setForecastStatus(`Loading forecast for ${latitude.toFixed(4)}, ${longitude.toFixed(4)}…`, "loading");
+
+        const params = new URLSearchParams({
+          latitude: String(latitude),
+          longitude: String(longitude),
+          hourly: hourlyFields.join(","),
+          forecast_days: "7",
+          temperature_unit: "fahrenheit",
+          wind_speed_unit: "mph",
+          precipitation_unit: "inch",
+          timezone: "auto"
+        });
+
+        try {
+          const response = await fetch(`https://api.open-meteo.com/v1/forecast?${params}`, {
+            signal: controller.signal
+          });
+          if (!response.ok) {
+            throw new Error(`Open-Meteo returned HTTP ${response.status}.`);
+          }
+
+          const forecast = await response.json();
+          if (activeRequest !== controller) {
+            return;
+          }
+          renderForecast(forecast, latitude, longitude);
+        } catch (error) {
+          if (error.name === "AbortError") {
+            return;
+          }
+          console.error("Open-Meteo forecast request failed.", error);
+          showTableMessage("Forecast data is unavailable. Try clicking the map again.");
+          elements.forecastDay.textContent = "Forecast unavailable";
+          if (elements.mapStatus.textContent.includes("Loading the selected location's forecast")) {
+            elements.mapStatus.textContent = "Forecast could not be loaded for the selected coordinates.";
+            elements.mapStatus.classList.add("is-error");
+          }
+          setForecastStatus(`Could not load forecast: ${error.message}`, "error");
+        } finally {
+          if (activeRequest === controller) {
+            activeRequest = undefined;
+          }
+        }
+      }
+
+      function updateLocation(latitude, longitude) {
+        elements.coordinates.textContent = `${latitude.toFixed(4)}, ${longitude.toFixed(4)}`;
+        elements.locationName.textContent = "Selected jobsite";
+        elements.currentLocation.textContent = "Selected jobsite";
+        void loadForecast(latitude, longitude);
+      }
+
+      function initialize() {
+        if (typeof window.L === "undefined") {
+          elements.mapStatus.textContent = "The interactive map library could not be loaded. The default-location forecast will still be attempted.";
+          elements.mapStatus.classList.add("is-error");
+          void loadForecast(defaultLocation.lat, defaultLocation.lon);
+          return;
+        }
+
+        const map = window.L.map("map").setView([defaultLocation.lat, defaultLocation.lon], 12);
+        const tiles = window.L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+          maxZoom: 19,
+          attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+        }).addTo(map);
+        const marker = window.L.marker([defaultLocation.lat, defaultLocation.lon], {
+          draggable: true,
+          title: "Drag to select the jobsite"
+        }).addTo(map);
+
+        tiles.on("tileerror", () => {
+          elements.mapStatus.textContent = "Map tiles could not be loaded. You can still use the displayed coordinates and forecast status.";
+          elements.mapStatus.classList.add("is-error");
+        });
+        map.on("click", event => {
+          marker.setLatLng(event.latlng);
+          updateLocation(event.latlng.lat, event.latlng.lng);
+          elements.mapStatus.textContent = "Jobsite pin moved. Loading the selected location's forecast.";
+          elements.mapStatus.classList.remove("is-error");
+        });
+        marker.on("dragend", () => {
+          const position = marker.getLatLng();
+          updateLocation(position.lat, position.lng);
+          elements.mapStatus.textContent = "Jobsite pin moved. Loading the selected location's forecast.";
+          elements.mapStatus.classList.remove("is-error");
+        });
+
+        void loadForecast(defaultLocation.lat, defaultLocation.lon);
+      }
+
+      initialize();
+    })();
+  </script>
 </body>
 </html>
