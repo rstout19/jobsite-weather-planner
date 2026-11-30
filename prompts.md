@@ -31,3 +31,6 @@
 - **Asked:** Add Feature 2, a 7-day weather delay exposure estimator, to `spec.md` and implement it in `index.html`; do not print code, log this request, and commit with the requested message.
   **Changed:** Added a session-only daily USD standby-rate input and scheduled-trade checkboxes, plus a seven-day per-date cost breakdown. A selected No-Go trade charges once per date; Caution adds no cost, and unresolved ratings show an incomplete known subtotal. Forecast loading and errors clear old estimates.
   **Worked:** Yes — browser-tested blank-rate/no-trade defaults, multiple No-Go trades counting once per date, totals across dates, Caution at zero cost, unrated dates as pending, API-error clearing, the live forecast, and a 390px viewport without horizontal overflow.
+- **Asked:** Verify the specified files are anonymous, check that every prompt is logged in order without code dumps, confirm at least five commits with `git log --oneline`, add the requested GitHub remote, and push `main`.
+  **Changed:** Searched all four files for identifying strings and found no matches; reviewed the 11 prior prompt entries; confirmed nine commits; added `origin` and pushed `main`. No anonymity cleanup was needed.
+  **Worked:** Yes — the remote push succeeded, and the prompt-log entry is included in this cleanup commit.
