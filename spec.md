@@ -29,6 +29,13 @@ Help a site planner screen the next seven days of weather at a jobsite and ident
 - Support same-day shifts only: the end must be later than the start. Reject an invalid range clearly and withhold daily ratings until it is corrected.
 - For each day, show the minimum forecast temperature from local midnight up to (but not including) the shift start as the **overnight low**, with its local time. Label it as outside the shift and excluded from ratings, even when it crosses an activity threshold.
 
+### Feature 2: 7-Day Weather Delay Exposure Estimator
+
+- Let the user enter a session-only daily crew standby rate in USD and select which of Crane lifts, Concrete pours, and Roofing are scheduled. The rate is blank and no trades are selected by default.
+- For each of the seven forecast dates, count the standby rate once if at least one selected trade is rated **No-Go**. Multiple selected trades rated No-Go on the same date still count as one standby day; **Caution** does not incur a No-Go delay cost.
+- Show the seven-day potential cost and a date-by-date breakdown identifying the selected trade(s) rated No-Go.
+- Treat **No rating** as unknown, never as No-Go. If a date with no confirmed No-Go has a selected trade with no rating, show the known subtotal and clearly mark the overall estimate incomplete. Do not retain old cost results while the forecast is loading or unavailable.
+
 ## Forecast data
 
 Use the standard Open-Meteo Forecast API with the selected latitude and longitude, `forecast_days=7`, and `timezone=auto`. Request hourly `temperature_2m`, `precipitation`, `wind_speed_10m`, `wind_gusts_10m`, and `weather_code`, using `temperature_unit=fahrenheit`, `wind_speed_unit=mph`, and `precipitation_unit=inch`. Treat precipitation as the amount accumulated during each forecast hour and apply precipitation thresholds to all Open-Meteo precipitation, including snow. Display units clearly.
@@ -176,4 +183,5 @@ Make each day selectable and show its hourly table and rating triggers. Add expl
 - Selecting each day shows the correct hourly data, rating, threshold, and triggering hour(s).
 - API failures, incomplete forecast hours, and missing project limits are communicated clearly; stale data is not presented as current and incomplete data is not rated.
 - Changing the crew shift updates all three activities using the inclusive start and exclusive end; invalid and cross-midnight ranges are rejected, and overnight lows are shown but excluded from ratings.
+- The delay estimator counts a date once if any selected trade is No-Go, ignores Caution, leaves No rating unknown, and marks a partial subtotal when unresolved selected trades could change the total.
 - The map, calendar, controls, and detail table remain usable at mobile viewport sizes.

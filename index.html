@@ -415,6 +415,11 @@
       white-space: nowrap;
     }
 
+    .unit-prefix {
+      padding-right: 0;
+      padding-left: 9px;
+    }
+
     .checkbox-row {
       display: flex;
       align-items: center;
@@ -429,6 +434,7 @@
     }
 
     .calendar-section,
+    .estimator-section,
     .detail-section {
       margin-top: 30px;
     }
@@ -635,6 +641,74 @@
       color: #70531e;
     }
 
+    .estimator-grid {
+      display: grid;
+      grid-template-columns: minmax(240px, 0.75fr) minmax(0, 1.25fr);
+      gap: 16px;
+    }
+
+    .scheduled-trades {
+      margin: 16px 0 0;
+      padding: 0;
+      border: 0;
+    }
+
+    .scheduled-trades legend {
+      margin-bottom: 8px;
+      color: #536873;
+      font-size: 10px;
+      font-weight: 650;
+    }
+
+    .scheduled-trades .checkbox-row {
+      margin-bottom: 7px;
+    }
+
+    .estimate-total {
+      margin-bottom: 14px;
+      padding: 13px;
+      border-radius: 8px;
+      background: #f5f8f8;
+    }
+
+    .estimate-total-label {
+      margin: 0 0 4px;
+      color: #657985;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    #delay-cost-total {
+      display: block;
+      color: var(--teal);
+      font-size: 25px;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.04em;
+      line-height: 1.2;
+    }
+
+    .estimate-status {
+      margin: 6px 0 0;
+      color: #647881;
+      font-size: 10px;
+      line-height: 1.45;
+    }
+
+    .estimate-status.is-incomplete {
+      color: #70531e;
+    }
+
+    .estimate-status.is-error {
+      color: #a94741;
+    }
+
+    .exposure-pending td {
+      background: #fff9e9;
+      color: #70531e;
+    }
+
     .missing-hour td,
     .incomplete-hour td {
       background: #fff8f6;
@@ -743,7 +817,8 @@
 
     @media (max-width: 900px) {
       .overview-grid,
-      .detail-grid {
+      .detail-grid,
+      .estimator-grid {
         grid-template-columns: 1fr;
       }
 
@@ -1046,6 +1121,56 @@
       </div>
     </section>
 
+    <section class="estimator-section" aria-labelledby="delay-estimator-title">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">Cost screening · selected trades</p>
+          <h2 id="delay-estimator-title">7-day weather delay exposure</h2>
+          <p>Estimate potential crew standby cost on forecast dates with a scheduled trade rated No-Go.</p>
+        </div>
+        <span class="window-badge">No-Go days only · session estimate</span>
+      </div>
+
+      <div class="estimator-grid">
+        <article class="panel panel-padding estimator-panel">
+          <h3 class="settings-title">Estimator inputs</h3>
+          <label class="field" for="standby-rate">Daily crew standby rate
+            <span class="input-wrap">
+              <span class="unit unit-prefix">$</span>
+              <input id="standby-rate" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Enter rate" aria-label="Daily crew standby rate in US dollars">
+              <span class="unit">/day</span>
+            </span>
+          </label>
+          <fieldset class="scheduled-trades">
+            <legend>Trades scheduled for this forecast</legend>
+            <label class="checkbox-row"><input id="scheduled-crane" type="checkbox" value="crane"> Crane lifts</label>
+            <label class="checkbox-row"><input id="scheduled-concrete" type="checkbox" value="concrete"> Concrete pours</label>
+            <label class="checkbox-row"><input id="scheduled-roofing" type="checkbox" value="roofing"> Roofing</label>
+          </fieldset>
+          <p class="fine-print">The rate is counted once per date if any selected trade is No-Go. Caution does not add cost. No rating is unknown, not No-Go.</p>
+        </article>
+
+        <article class="panel panel-padding">
+          <div class="estimate-total">
+            <p class="estimate-total-label" id="delay-cost-total-label">Potential 7-day No-Go delay cost</p>
+            <strong id="delay-cost-total" aria-live="polite">—</strong>
+            <p class="estimate-status" id="delay-cost-status" role="status" aria-live="polite">Enter a daily rate and select scheduled trades to calculate an estimate.</p>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <caption>Daily cost exposure by forecast date</caption>
+              <thead>
+                <tr><th scope="col">Day / date</th><th scope="col">Selected trade ratings</th><th scope="col">Potential cost</th></tr>
+              </thead>
+              <tbody id="delay-cost-rows">
+                <tr><td colspan="3">Waiting for the seven-day forecast…</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </article>
+      </div>
+    </section>
+
     <section class="detail-section" aria-labelledby="detail-title">
       <div class="section-heading">
         <div>
@@ -1111,6 +1236,11 @@
         "wind_gusts_10m",
         "weather_code"
       ];
+      const scheduledTradeDefinitions = [
+        { key: "crane", label: "Crane lifts", inputId: "scheduled-crane" },
+        { key: "concrete", label: "Concrete pours", inputId: "scheduled-concrete" },
+        { key: "roofing", label: "Roofing", inputId: "scheduled-roofing" }
+      ];
       const elements = {
         coordinates: document.getElementById("coordinates"),
         currentLocation: document.getElementById("current-location-label"),
@@ -1131,7 +1261,12 @@
         shiftEnd: document.getElementById("shift-end"),
         shiftWindowStatus: document.getElementById("shift-window-status"),
         shiftWindowLabel: document.getElementById("shift-window-label"),
-        overnightLow: document.getElementById("overnight-low-note")
+        overnightLow: document.getElementById("overnight-low-note"),
+        standbyRate: document.getElementById("standby-rate"),
+        delayCostTotal: document.getElementById("delay-cost-total"),
+        delayCostTotalLabel: document.getElementById("delay-cost-total-label"),
+        delayCostStatus: document.getElementById("delay-cost-status"),
+        delayCostRows: document.getElementById("delay-cost-rows")
       };
       let activeRequest;
       let currentHourly;
@@ -1667,6 +1802,7 @@
           ? `Live forecast ratings · ${formatShiftRange(settings.shiftStartHour, settings.shiftEndHour)} local crew shift · ${completeDayCount} of 7 days have complete required data for all activities. Incomplete activity data is shown as No rating.`
           : "Daily ratings are withheld until valid same-day crew shift hours are entered.";
         selectDay(selectedDate);
+        renderDelayEstimator();
       }
 
       function renderHourlyTable(day, hourly) {
@@ -1795,6 +1931,124 @@
         }
       }
 
+      function formatCurrency(amount) {
+        return new Intl.NumberFormat("en-US", {
+          style: "currency",
+          currency: "USD",
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2
+        }).format(amount);
+      }
+
+      function setEstimatorUnavailable(message) {
+        elements.delayCostTotalLabel.textContent = "Potential 7-day No-Go delay cost";
+        elements.delayCostTotal.textContent = "—";
+        elements.delayCostStatus.className = "estimate-status";
+        elements.delayCostStatus.textContent = message;
+        const row = document.createElement("tr");
+        const cell = document.createElement("td");
+        cell.colSpan = 3;
+        cell.textContent = message;
+        row.append(cell);
+        elements.delayCostRows.replaceChildren(row);
+      }
+
+      function renderDelayEstimator() {
+        if (currentDays.size !== 7) {
+          setEstimatorUnavailable("A current seven-day forecast is required before delay exposure can be estimated.");
+          return;
+        }
+
+        const rawRate = elements.standbyRate.value.trim();
+        const dailyRate = elements.standbyRate.valueAsNumber;
+        const rateValid = rawRate !== "" &&
+          Number.isFinite(dailyRate) &&
+          dailyRate >= 0 &&
+          elements.standbyRate.validity.valid;
+        elements.standbyRate.setAttribute("aria-invalid", String(rawRate !== "" && !rateValid));
+
+        const scheduledTrades = scheduledTradeDefinitions.filter(trade =>
+          document.getElementById(trade.inputId).checked
+        );
+        let confirmedNoGoDates = 0;
+        let unresolvedDates = 0;
+        const rows = [];
+
+        for (const day of currentDays.values()) {
+          const row = document.createElement("tr");
+          const dateCell = document.createElement("td");
+          dateCell.textContent = `Day ${day.dayNumber} · ${formatCalendarDate(day.date)}`;
+          const ratingsCell = document.createElement("td");
+          const costCell = document.createElement("td");
+
+          if (scheduledTrades.length === 0) {
+            ratingsCell.textContent = "No trades selected";
+            costCell.textContent = "—";
+          } else {
+            const noGoTrades = scheduledTrades.filter(trade => day.ratings[trade.key].status === "No-Go");
+            const unknownTrades = scheduledTrades.filter(trade => day.ratings[trade.key].status === "No rating");
+            ratingsCell.textContent = scheduledTrades
+              .map(trade => `${trade.label}: ${day.ratings[trade.key].status}`)
+              .join(" · ");
+
+            if (noGoTrades.length > 0) {
+              confirmedNoGoDates += 1;
+              costCell.textContent = rateValid
+                ? formatCurrency(dailyRate)
+                : rawRate === "" ? "Enter rate" : "Invalid rate";
+            } else if (unknownTrades.length > 0) {
+              unresolvedDates += 1;
+              row.className = "exposure-pending";
+              costCell.textContent = "Pending data";
+            } else {
+              costCell.textContent = rateValid ? formatCurrency(0) : "—";
+            }
+          }
+
+          row.append(dateCell, ratingsCell, costCell);
+          rows.push(row);
+        }
+        elements.delayCostRows.replaceChildren(...rows);
+
+        if (scheduledTrades.length === 0) {
+          elements.delayCostTotalLabel.textContent = "Potential 7-day No-Go delay cost";
+          elements.delayCostTotal.textContent = "—";
+          elements.delayCostStatus.className = "estimate-status";
+          elements.delayCostStatus.textContent = "Select at least one scheduled trade; none are selected by default.";
+          return;
+        }
+
+        if (!rateValid) {
+          elements.delayCostTotalLabel.textContent = "Potential 7-day No-Go delay cost";
+          elements.delayCostTotal.textContent = "—";
+          elements.delayCostStatus.className = `estimate-status${unresolvedDates > 0 ? " is-incomplete" : rawRate === "" ? "" : " is-error"}`;
+          elements.delayCostStatus.textContent = rawRate === ""
+            ? `Enter a daily standby rate in USD/day.${unresolvedDates > 0 ? ` ${unresolvedDates} date(s) also have an unrated selected trade.` : ""}`
+            : `Enter a valid nonnegative rate in one-cent increments.${unresolvedDates > 0 ? ` ${unresolvedDates} date(s) also have an unrated selected trade.` : ""}`;
+          return;
+        }
+
+        const knownSubtotal = confirmedNoGoDates * dailyRate;
+        if (!Number.isFinite(knownSubtotal)) {
+          elements.delayCostTotalLabel.textContent = "Potential 7-day No-Go delay cost";
+          elements.delayCostTotal.textContent = "—";
+          elements.delayCostStatus.className = "estimate-status is-error";
+          elements.delayCostStatus.textContent = "The total is too large to calculate. Enter a smaller daily rate.";
+          return;
+        }
+
+        elements.delayCostTotal.textContent = formatCurrency(knownSubtotal);
+        if (unresolvedDates > 0) {
+          elements.delayCostTotalLabel.textContent = "Known subtotal · estimate incomplete";
+          elements.delayCostStatus.className = "estimate-status is-incomplete";
+          elements.delayCostStatus.textContent = `${confirmedNoGoDates} confirmed No-Go date(s) are included. ${unresolvedDates} other date(s) have selected trades with No rating and could change the total.`;
+        } else {
+          elements.delayCostTotalLabel.textContent = "Estimated 7-day potential No-Go delay cost";
+          elements.delayCostStatus.className = "estimate-status";
+          elements.delayCostStatus.textContent = `${confirmedNoGoDates} of 7 dates have at least one scheduled trade rated No-Go. Multiple No-Go trades on one date count once; Caution is not charged.`;
+        }
+      }
+
       function setCalendarMessage(message) {
         currentHourly = undefined;
         currentDays = new Map();
@@ -1809,6 +2063,7 @@
         elements.selectedDayStatus.className = "detail-status";
         elements.selectedRatings.replaceChildren();
         elements.overnightLow.textContent = "Overnight low is unavailable until a forecast loads.";
+        setEstimatorUnavailable("A current seven-day forecast is required before delay exposure can be estimated.");
       }
 
       function recalculateRatings() {
@@ -1936,6 +2191,11 @@
       for (const input of document.querySelectorAll(".settings-panel input")) {
         input.addEventListener("input", recalculateRatings);
         input.addEventListener("change", recalculateRatings);
+      }
+
+      for (const input of document.querySelectorAll(".estimator-panel input")) {
+        input.addEventListener("input", renderDelayEstimator);
+        input.addEventListener("change", renderDelayEstimator);
       }
 
       initialize();
