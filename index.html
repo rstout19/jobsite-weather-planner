@@ -521,6 +521,13 @@
       margin-top: 7px;
     }
 
+    .rating-detail {
+      margin: 4px 0 0;
+      color: #687b84;
+      font-size: 9px;
+      line-height: 1.4;
+    }
+
     .rating-name {
       overflow: hidden;
       color: #536873;
@@ -551,6 +558,17 @@
     .no-go {
       background: var(--no-go-bg);
       color: var(--no-go);
+    }
+
+    .no-rating {
+      background: #edf1f2;
+      color: #5b6d75;
+    }
+
+    .rating-status {
+      margin: 0 0 12px;
+      color: var(--muted);
+      font-size: 12px;
     }
 
     .detail-grid {
@@ -780,7 +798,7 @@
       </div>
       <div class="header-meta">
         <span class="live-dot" aria-hidden="true"></span>
-        <span>Stage 2 · live forecast</span>
+        <span>Stage 3 · live ratings</span>
       </div>
     </div>
   </header>
@@ -792,14 +810,14 @@
         <h1 id="page-title">Plan around the weather.</h1>
         <p class="intro">A seven-day view of conditions that can affect lifts, pours, and roof work.</p>
       </div>
-      <span class="sample-label">Stage 2 integration</span>
+      <span class="sample-label">Stage 3 threshold engine</span>
     </section>
 
     <aside class="sample-banner" aria-label="Forecast and ratings status">
       <span class="sample-icon" aria-hidden="true">i</span>
       <div>
-        <strong>Live forecast · sample ratings</strong>
-        <p>The map and hourly table use live Open-Meteo data. Calendar ratings and explanations remain placeholders until Stage 3.</p>
+        <strong>Live forecast · screening ratings</strong>
+        <p>Ratings use fixed first-draft thresholds and session-only project limits. They are planning indicators, not authorization to perform work.</p>
       </div>
     </aside>
 
@@ -836,7 +854,7 @@
           <h3 class="settings-title" id="crane-settings"><span class="activity-dot"></span>Crane lifts</h3>
           <label class="field">Maximum permitted wind gust
             <span class="input-wrap">
-              <input type="number" value="25" min="0" aria-label="Sample crane maximum permitted wind gust">
+              <input id="crane-wind-limit" type="number" value="25" min="0" aria-label="Sample crane maximum permitted wind gust">
               <span class="unit">mph</span>
             </span>
           </label>
@@ -844,17 +862,17 @@
 
         <section class="settings-group" aria-labelledby="concrete-settings">
           <h3 class="settings-title" id="concrete-settings"><span class="activity-dot concrete"></span>Concrete pours</h3>
-          <label class="checkbox-row"><input type="checkbox"> Cold-weather plan available</label>
+          <label class="checkbox-row"><input id="concrete-cold-plan" type="checkbox"> Cold-weather plan available</label>
           <div class="field-grid">
             <label class="field">Project minimum temperature
               <span class="input-wrap">
-                <input type="number" placeholder="Optional" aria-label="Sample project minimum concrete temperature">
+                <input id="concrete-min-temp" type="number" placeholder="Optional" aria-label="Sample project minimum concrete temperature">
                 <span class="unit">°F</span>
               </span>
             </label>
             <label class="field">Project maximum temperature
               <span class="input-wrap">
-                <input type="number" placeholder="Optional" aria-label="Sample project maximum concrete temperature">
+                <input id="concrete-max-temp" type="number" placeholder="Optional" aria-label="Sample project maximum concrete temperature">
                 <span class="unit">°F</span>
               </span>
             </label>
@@ -866,32 +884,40 @@
           <div class="field-grid">
             <label class="field">Maximum wind gust
               <span class="input-wrap">
-                <input type="number" value="20" min="0" aria-label="Sample roofing maximum permitted wind gust">
+                <input id="roofing-wind-limit" type="number" value="20" min="0" aria-label="Sample roofing maximum permitted wind gust">
                 <span class="unit">mph</span>
               </span>
             </label>
-            <label class="field">Product temperature range
+            <label class="field">Minimum install temperature
               <span class="input-wrap">
-                <input type="text" value="35–100°F" aria-label="Sample roofing product temperature range">
+                <input id="roofing-min-temp" type="number" value="35" aria-label="Sample roofing minimum installation temperature">
+                <span class="unit">°F</span>
+              </span>
+            </label>
+            <label class="field">Maximum install temperature
+              <span class="input-wrap">
+                <input id="roofing-max-temp" type="number" value="100" aria-label="Sample roofing maximum installation temperature">
+                <span class="unit">°F</span>
               </span>
             </label>
           </div>
         </section>
-        <p class="session-note">Editing these examples does not change the sample ratings. Values are not saved.</p>
+        <p class="session-note">Changing these values recalculates ratings for this session only. Values are not saved.</p>
       </article>
     </section>
 
     <section class="calendar-section" aria-labelledby="calendar-title">
       <div class="section-heading">
         <div>
-          <p class="eyebrow">Seven-day outlook · sample ratings</p>
+          <p class="eyebrow">Seven-day outlook · live ratings</p>
           <h2 id="calendar-title">Daily work ratings</h2>
-          <p>Rating calculations arrive in Stage 3; these values are placeholders.</p>
+          <p>Each daily rating uses forecast hours from 07:00 up to (but not including) 17:00.</p>
         </div>
         <span class="window-badge">Work window · 07:00–17:00 local <span aria-hidden="true">·</span> [start, end)</span>
       </div>
 
-      <div class="day-grid" aria-label="Seven days of sample activity ratings">
+      <p class="rating-status" id="rating-status" role="status" aria-live="polite">Loading forecast and daily ratings…</p>
+      <div class="day-grid" id="day-grid" aria-label="Seven days of activity ratings">
         <article class="day-card selected">
           <div class="day-card-header"><div><h3>Day 1</h3><span class="day-date">Sample · selected</span></div><span class="selected-tag">Sample</span></div>
           <div class="rating-row"><span class="rating-name">Crane lifts</span><span class="rating-pill caution">Caution</span></div>
@@ -944,7 +970,7 @@
           <h2 id="detail-title">Day 1 conditions</h2>
           <p id="forecast-day-label">Loading the first forecast day…</p>
         </div>
-        <span class="settings-sample">Ratings remain sample data</span>
+        <span class="settings-sample">Rating triggers shown in cards</span>
       </div>
 
       <div class="detail-grid">
@@ -972,23 +998,23 @@
           </div>
         </article>
 
-        <aside class="panel panel-padding" aria-label="Sample rating explanations">
-          <h3 class="settings-title">Why these sample ratings?</h3>
+        <aside class="panel panel-padding" aria-label="Daily rating guide">
+          <h3 class="settings-title">Rating guide</h3>
           <div class="decision-list">
             <div class="decision-item">
-              <div class="decision-title">Crane lifts <span class="rating-pill caution">Caution</span></div>
-              <p>Peak gust 22 mph · caution begins at 20 mph (80% of 25 mph limit).</p>
+              <div class="decision-title">Go <span class="rating-pill go">Within limits</span></div>
+              <p>All required forecast hours are present and conditions stay below caution thresholds.</p>
             </div>
             <div class="decision-item">
-              <div class="decision-title">Concrete pours <span class="rating-pill go">Go</span></div>
-              <p>44–87°F · below the 90°F caution point · no sample precipitation.</p>
+              <div class="decision-title">Caution <span class="rating-pill caution">Review</span></div>
+              <p>A caution threshold is reached, or a required project limit has not been entered.</p>
             </div>
             <div class="decision-item">
-              <div class="decision-title">Roofing <span class="rating-pill no-go">No-Go</span></div>
-              <p>Peak gust 22 mph · at or above the sample 20 mph wind limit.</p>
+              <div class="decision-title">No-Go <span class="rating-pill no-go">Limit exceeded</span></div>
+              <p>At least one forecast hour reaches a configured hard limit or a No-Go screening threshold.</p>
             </div>
           </div>
-          <p class="fine-print">Screening examples only. Confirm current conditions, approved plans, and manufacturer limits onsite.</p>
+          <p class="fine-print">Weather screening only. Confirm current conditions, approved plans, and manufacturer limits onsite.</p>
         </aside>
       </div>
     </section>
@@ -996,8 +1022,8 @@
 
   <footer>
     <div class="footer-inner">
-      <span>Jobsite Weather Planner · Stage 2 integration</span>
-      <span>Live forecast · sample ratings · no safety determination</span>
+      <span>Jobsite Weather Planner · Stage 3 threshold engine</span>
+      <span>Live forecast · screening ratings · no safety determination</span>
     </div>
   </footer>
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
@@ -1019,11 +1045,14 @@
         forecastDay: document.getElementById("forecast-day-label"),
         forecastStatus: document.getElementById("forecast-status"),
         forecastTimezone: document.getElementById("forecast-timezone"),
+        dayGrid: document.getElementById("day-grid"),
         hourlyRows: document.getElementById("hourly-rows"),
         locationName: document.getElementById("location-name"),
-        mapStatus: document.getElementById("map-status")
+        mapStatus: document.getElementById("map-status"),
+        ratingStatus: document.getElementById("rating-status")
       };
       let activeRequest;
+      let currentHourly;
 
       function setForecastStatus(message, state) {
         elements.forecastStatus.textContent = message;
@@ -1097,8 +1126,351 @@
         return hourly;
       }
 
+      function readConfiguredNumber(id) {
+        const input = document.getElementById(id);
+        if (!input || input.value.trim() === "") {
+          return undefined;
+        }
+
+        const value = input.valueAsNumber;
+        return Number.isFinite(value) ? value : undefined;
+      }
+
+      function getSettings() {
+        return {
+          craneWindLimit: readConfiguredNumber("crane-wind-limit"),
+          concreteColdPlan: document.getElementById("concrete-cold-plan").checked,
+          concreteMinTemp: readConfiguredNumber("concrete-min-temp"),
+          concreteMaxTemp: readConfiguredNumber("concrete-max-temp"),
+          roofingWindLimit: readConfiguredNumber("roofing-wind-limit"),
+          roofingMinTemp: readConfiguredNumber("roofing-min-temp"),
+          roofingMaxTemp: readConfiguredNumber("roofing-max-temp")
+        };
+      }
+
+      function compactNumber(value) {
+        return Number.isInteger(value) ? String(value) : value.toFixed(1);
+      }
+
+      function maxRow(rows, field) {
+        return rows.reduce((best, row) => row[field] > best[field] ? row : best);
+      }
+
+      function minRow(rows, field) {
+        return rows.reduce((best, row) => row[field] < best[field] ? row : best);
+      }
+
+      function hasCompleteHours(rows, fields) {
+        return rows.length === 10 && rows.every(row =>
+          fields.every(field => typeof row[field] === "number" && Number.isFinite(row[field]))
+        );
+      }
+
+      function noRating(reason) {
+        return { status: "No rating", reason };
+      }
+
+      function craneRating(rows, settings) {
+        if (!hasCompleteHours(rows, ["wind_gusts_10m"])) {
+          return noRating("Hourly wind gust data is incomplete for the full work window.");
+        }
+
+        const limit = settings.craneWindLimit;
+        if (limit === undefined || limit < 0) {
+          return {
+            status: "Caution",
+            reason: "Enter the crane's maximum wind limit; Go is unavailable without it."
+          };
+        }
+
+        const peak = maxRow(rows, "wind_gusts_10m");
+        const cautionAt = limit * 0.8;
+        if (peak.wind_gusts_10m >= limit) {
+          return {
+            status: "No-Go",
+            reason: `Peak gust ${compactNumber(peak.wind_gusts_10m)} mph at ${peak.time.slice(11, 16)} ≥ ${compactNumber(limit)} mph limit.`
+          };
+        }
+        if (peak.wind_gusts_10m >= cautionAt) {
+          return {
+            status: "Caution",
+            reason: `Peak gust ${compactNumber(peak.wind_gusts_10m)} mph at ${peak.time.slice(11, 16)}; caution begins at ${compactNumber(cautionAt)} mph (80% of ${compactNumber(limit)} mph limit).`
+          };
+        }
+
+        return {
+          status: "Go",
+          reason: `Peak gust ${compactNumber(peak.wind_gusts_10m)} mph · below ${compactNumber(cautionAt)} mph caution point (80% of ${compactNumber(limit)} mph limit).`
+        };
+      }
+
+      function concreteRating(rows, settings) {
+        if (!hasCompleteHours(rows, ["temperature_2m", "precipitation"])) {
+          return noRating("Hourly temperature or precipitation data is incomplete for the full work window.");
+        }
+
+        const { concreteColdPlan, concreteMinTemp, concreteMaxTemp } = settings;
+        if (concreteMinTemp !== undefined && concreteMaxTemp !== undefined && concreteMinTemp >= concreteMaxTemp) {
+          return noRating("Project minimum temperature must be below its maximum.");
+        }
+
+        const low = minRow(rows, "temperature_2m");
+        const high = maxRow(rows, "temperature_2m");
+        const wettest = maxRow(rows, "precipitation");
+        const noGoReasons = [];
+
+        if (!concreteColdPlan && low.temperature_2m <= 32) {
+          noGoReasons.push(`${compactNumber(low.temperature_2m)}°F at ${low.time.slice(11, 16)} ≤32°F without a cold-weather plan`);
+        }
+        if (high.temperature_2m > 95) {
+          noGoReasons.push(`${compactNumber(high.temperature_2m)}°F at ${high.time.slice(11, 16)} >95°F`);
+        }
+        if (wettest.precipitation >= 0.08) {
+          noGoReasons.push(`${wettest.precipitation.toFixed(2)} in/hour at ${wettest.time.slice(11, 16)} ≥0.08 in/hour`);
+        }
+        if (concreteMinTemp !== undefined && low.temperature_2m < concreteMinTemp) {
+          noGoReasons.push(`${compactNumber(low.temperature_2m)}°F at ${low.time.slice(11, 16)} below project minimum ${compactNumber(concreteMinTemp)}°F`);
+        }
+        if (concreteMaxTemp !== undefined && high.temperature_2m > concreteMaxTemp) {
+          noGoReasons.push(`${compactNumber(high.temperature_2m)}°F at ${high.time.slice(11, 16)} above project maximum ${compactNumber(concreteMaxTemp)}°F`);
+        }
+        if (noGoReasons.length > 0) {
+          return { status: "No-Go", reason: noGoReasons.join(" · ") };
+        }
+
+        const cautionReasons = [];
+        if (low.temperature_2m < 40) {
+          cautionReasons.push(`Low ${compactNumber(low.temperature_2m)}°F at ${low.time.slice(11, 16)} (<40°F)`);
+        }
+        if (high.temperature_2m >= 90) {
+          cautionReasons.push(`High ${compactNumber(high.temperature_2m)}°F at ${high.time.slice(11, 16)} (≥90°F)`);
+        }
+        if (wettest.precipitation >= 0.01) {
+          cautionReasons.push(`${wettest.precipitation.toFixed(2)} in/hour at ${wettest.time.slice(11, 16)} (≥0.01 in/hour)`);
+        }
+        if (cautionReasons.length > 0) {
+          return { status: "Caution", reason: cautionReasons.join(" · ") };
+        }
+
+        const projectTempLimits = [
+          concreteMinTemp === undefined ? "" : `project minimum ${compactNumber(concreteMinTemp)}°F`,
+          concreteMaxTemp === undefined ? "" : `project maximum ${compactNumber(concreteMaxTemp)}°F`
+        ].filter(Boolean);
+        const projectLimitsText = projectTempLimits.length > 0
+          ? ` · ${projectTempLimits.join(", ")} met`
+          : "";
+
+        return {
+          status: "Go",
+          reason: `${compactNumber(low.temperature_2m)}–${compactNumber(high.temperature_2m)}°F within 40–89°F${projectLimitsText} · peak precipitation ${wettest.precipitation.toFixed(2)} in/hour (<0.01).`
+        };
+      }
+
+      function roofingRating(rows, settings) {
+        if (!hasCompleteHours(rows, ["temperature_2m", "precipitation", "wind_gusts_10m"])) {
+          return noRating("Hourly temperature, precipitation, or gust data is incomplete for the full work window.");
+        }
+
+        const windLimit = settings.roofingWindLimit;
+        const minTemp = settings.roofingMinTemp;
+        const maxTemp = settings.roofingMaxTemp;
+        const windConfigured = windLimit !== undefined && windLimit >= 0;
+        const temperatureRangeValid =
+          minTemp !== undefined && maxTemp !== undefined && minTemp < maxTemp;
+        const peak = maxRow(rows, "wind_gusts_10m");
+        const low = minRow(rows, "temperature_2m");
+        const high = maxRow(rows, "temperature_2m");
+        const wettest = maxRow(rows, "precipitation");
+        const noGoReasons = [];
+
+        if (windConfigured && peak.wind_gusts_10m >= windLimit) {
+          noGoReasons.push(`Peak gust ${compactNumber(peak.wind_gusts_10m)} mph at ${peak.time.slice(11, 16)} ≥ ${compactNumber(windLimit)} mph limit`);
+        }
+        if (temperatureRangeValid && low.temperature_2m < minTemp) {
+          noGoReasons.push(`${compactNumber(low.temperature_2m)}°F at ${low.time.slice(11, 16)} below product minimum ${compactNumber(minTemp)}°F`);
+        }
+        if (temperatureRangeValid && high.temperature_2m > maxTemp) {
+          noGoReasons.push(`${compactNumber(high.temperature_2m)}°F at ${high.time.slice(11, 16)} above product maximum ${compactNumber(maxTemp)}°F`);
+        }
+        if (wettest.precipitation >= 0.04) {
+          noGoReasons.push(`${wettest.precipitation.toFixed(2)} in/hour at ${wettest.time.slice(11, 16)} ≥0.04 in/hour`);
+        }
+        if (noGoReasons.length > 0) {
+          return { status: "No-Go", reason: noGoReasons.join(" · ") };
+        }
+
+        const cautionReasons = [];
+        if (!windConfigured) {
+          cautionReasons.push(`Enter a wind limit (peak gust ${compactNumber(peak.wind_gusts_10m)} mph)`);
+        } else if (peak.wind_gusts_10m >= windLimit * 0.8) {
+          cautionReasons.push(`Peak gust ${compactNumber(peak.wind_gusts_10m)} mph at ${peak.time.slice(11, 16)} ≥80% of ${compactNumber(windLimit)} mph limit`);
+        }
+        if (!temperatureRangeValid) {
+          cautionReasons.push("Enter a valid product temperature range");
+        } else {
+          if (low.temperature_2m <= minTemp + 5) {
+            cautionReasons.push(`Low ${compactNumber(low.temperature_2m)}°F at ${low.time.slice(11, 16)} within 5°F of ${compactNumber(minTemp)}°F minimum`);
+          }
+          if (high.temperature_2m >= maxTemp - 5) {
+            cautionReasons.push(`High ${compactNumber(high.temperature_2m)}°F at ${high.time.slice(11, 16)} within 5°F of ${compactNumber(maxTemp)}°F maximum`);
+          }
+        }
+        if (wettest.precipitation >= 0.01) {
+          cautionReasons.push(`${wettest.precipitation.toFixed(2)} in/hour at ${wettest.time.slice(11, 16)} ≥0.01 in/hour`);
+        }
+        if (cautionReasons.length > 0) {
+          return { status: "Caution", reason: cautionReasons.join(" · ") };
+        }
+
+        return {
+          status: "Go",
+          reason: `Peak gust ${compactNumber(peak.wind_gusts_10m)} mph below 80% of ${compactNumber(windLimit)} mph limit · ${compactNumber(low.temperature_2m)}–${compactNumber(high.temperature_2m)}°F within ${compactNumber(minTemp)}–${compactNumber(maxTemp)}°F · peak precipitation ${wettest.precipitation.toFixed(2)} in/hour (<0.01).`
+        };
+      }
+
+      function forecastRowsForDay(date, hourly) {
+        const indexesByHour = new Map();
+        hourly.time.forEach((time, index) => {
+          if (time.slice(0, 10) === date) {
+            indexesByHour.set(time.slice(11, 16), index);
+          }
+        });
+
+        const rows = [];
+        for (let hour = 7; hour < 17; hour += 1) {
+          const label = `${String(hour).padStart(2, "0")}:00`;
+          const index = indexesByHour.get(label);
+          if (index === undefined) {
+            continue;
+          }
+          rows.push({
+            time: hourly.time[index],
+            temperature_2m: hourly.temperature_2m[index],
+            precipitation: hourly.precipitation[index],
+            wind_gusts_10m: hourly.wind_gusts_10m[index]
+          });
+        }
+        return rows;
+      }
+
+      function addCalendarDays(date, offset) {
+        const [year, month, day] = date.split("-").map(Number);
+        return new Date(Date.UTC(year, month - 1, day + offset)).toISOString().slice(0, 10);
+      }
+
+      function formatCalendarDate(date) {
+        const [year, month, day] = date.split("-").map(Number);
+        return new Intl.DateTimeFormat("en-US", {
+          weekday: "short",
+          month: "short",
+          day: "numeric",
+          timeZone: "UTC"
+        }).format(new Date(Date.UTC(year, month - 1, day)));
+      }
+
+      function statusClass(status) {
+        return {
+          Go: "go",
+          Caution: "caution",
+          "No-Go": "no-go",
+          "No rating": "no-rating"
+        }[status];
+      }
+
+      function makeDayCard(dayNumber, date, ratings) {
+        const card = document.createElement("article");
+        card.className = dayNumber === 1 ? "day-card selected" : "day-card";
+
+        const header = document.createElement("div");
+        header.className = "day-card-header";
+        const dateBlock = document.createElement("div");
+        const title = document.createElement("h3");
+        title.textContent = `Day ${dayNumber}`;
+        const dateLabel = document.createElement("span");
+        dateLabel.className = "day-date";
+        dateLabel.textContent = formatCalendarDate(date);
+        dateBlock.append(title, dateLabel);
+        header.append(dateBlock);
+        if (dayNumber === 1) {
+          const today = document.createElement("span");
+          today.className = "selected-tag";
+          today.textContent = "Today";
+          header.append(today);
+        }
+        card.append(header);
+
+        const activities = [
+          ["Crane lifts", ratings.crane],
+          ["Concrete", ratings.concrete],
+          ["Roofing", ratings.roofing]
+        ];
+        for (const [label, rating] of activities) {
+          const row = document.createElement("div");
+          row.className = "rating-row";
+          const activity = document.createElement("span");
+          activity.className = "rating-name";
+          activity.textContent = label;
+          const badge = document.createElement("span");
+          badge.className = `rating-pill ${statusClass(rating.status)}`;
+          badge.textContent = rating.status;
+          row.append(activity, badge);
+          const reason = document.createElement("p");
+          reason.className = "rating-detail";
+          reason.textContent = rating.reason;
+          card.append(row, reason);
+        }
+
+        return card;
+      }
+
+      function renderDailyRatings(hourly) {
+        const settings = getSettings();
+        const firstDate = hourly.time[0].slice(0, 10);
+        const cards = [];
+        let completeDayCount = 0;
+
+        for (let offset = 0; offset < 7; offset += 1) {
+          const date = addCalendarDays(firstDate, offset);
+          const rows = forecastRowsForDay(date, hourly);
+          const completeWorkWindow = rows.length === 10;
+          const incomplete = () => noRating("Forecast is incomplete for one or more hours in the 07:00–17:00 work window.");
+          const ratings = completeWorkWindow
+            ? {
+                crane: craneRating(rows, settings),
+                concrete: concreteRating(rows, settings),
+                roofing: roofingRating(rows, settings)
+              }
+            : {
+                crane: incomplete(),
+                concrete: incomplete(),
+                roofing: incomplete()
+              };
+
+          if (Object.values(ratings).every(rating => rating.status !== "No rating")) {
+            completeDayCount += 1;
+          }
+          cards.push(makeDayCard(offset + 1, date, ratings));
+        }
+
+        elements.dayGrid.replaceChildren(...cards);
+        elements.ratingStatus.textContent = `Live forecast ratings · ${completeDayCount} of 7 days have complete required data for all activities. Incomplete activity data is shown as No rating.`;
+      }
+
+      function setCalendarMessage(message) {
+        currentHourly = undefined;
+        elements.dayGrid.replaceChildren();
+        elements.ratingStatus.textContent = message;
+      }
+
+      function recalculateRatings() {
+        if (currentHourly) {
+          renderDailyRatings(currentHourly);
+        }
+      }
+
       function renderForecast(forecast, latitude, longitude) {
         const hourly = validateForecast(forecast);
+        currentHourly = hourly;
         const forecastDate = hourly.time[0].slice(0, 10);
         const workHours = [];
 
@@ -1138,6 +1510,7 @@
         elements.forecastTimezone.textContent = timezone;
         elements.forecastDay.textContent = `${forecastDate} · ${timezone}`;
         elements.coordinates.textContent = `${latitude.toFixed(4)}, ${longitude.toFixed(4)}`;
+        renderDailyRatings(hourly);
         if (elements.mapStatus.textContent.includes("Loading the selected location's forecast")) {
           elements.mapStatus.textContent = `Forecast updated for ${latitude.toFixed(4)}, ${longitude.toFixed(4)}.`;
           elements.mapStatus.classList.remove("is-error");
@@ -1151,6 +1524,7 @@
         }
         const controller = new AbortController();
         activeRequest = controller;
+        setCalendarMessage("Loading forecast and daily ratings…");
 
         showTableMessage("Loading live hourly forecast…");
         elements.forecastDay.textContent = "Loading the first forecast day…";
@@ -1187,6 +1561,7 @@
           console.error("Open-Meteo forecast request failed.", error);
           showTableMessage("Forecast data is unavailable. Try clicking the map again.");
           elements.forecastDay.textContent = "Forecast unavailable";
+          setCalendarMessage("Daily ratings are unavailable until a complete forecast loads.");
           if (elements.mapStatus.textContent.includes("Loading the selected location's forecast")) {
             elements.mapStatus.textContent = "Forecast could not be loaded for the selected coordinates.";
             elements.mapStatus.classList.add("is-error");
@@ -1242,6 +1617,11 @@
         });
 
         void loadForecast(defaultLocation.lat, defaultLocation.lon);
+      }
+
+      for (const input of document.querySelectorAll(".settings-panel input")) {
+        input.addEventListener("input", recalculateRatings);
+        input.addEventListener("change", recalculateRatings);
       }
 
       initialize();

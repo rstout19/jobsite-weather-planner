@@ -16,3 +16,6 @@
 - **Asked:** Build Stage 2 in `index.html` with a Leaflet map, movable pin, and live Open-Meteo fetch defaulting to Provo with Fahrenheit, mph, and automatic timezone; log the request and commit with the requested message.
   **Changed:** Added an interactive Leaflet/OpenStreetMap map, draggable/click-to-move marker, and live seven-day hourly Open-Meteo request with specified fields and units. The hourly table now displays live data while activity ratings remain labeled placeholders. Staged all changes and created the requested commit.
   **Worked:** Yes — browser-verified the default Provo request and a map-click location update, including API parameters and live hourly rows.
+- **Asked:** Build Stage 3 from `spec.md` in `index.html`, implementing daily aggregation and Go/Caution/No-Go thresholds and badges for crane lifts, concrete pours, and roofing; do not print code, log the prompt, and commit with the requested message.
+  **Changed:** Added seven-day [07:00, 17:00) aggregation, per-activity thresholds, live rating badges and trigger details, session-input recalculation, and withheld ratings for incomplete required data. Staged all changes and created the requested commit.
+  **Worked:** Yes — browser-verified the hand-worked Day 1 case, threshold boundaries, missing data and limits, cold-plan behavior, and mobile layout.
