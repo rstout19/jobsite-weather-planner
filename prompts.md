@@ -10,3 +10,6 @@
 - **Asked:** Update `spec.md` with the clarified decisions, add a short overview and four build stages with verification checks, log this request, and run `git add -A && git commit -m "Finalize spec and add 4-stage build plan"`.
   **Changed:** Updated the overview, API settings, session-only controls, work-window boundaries, fixed heuristic policy, precipitation scope, map and table details, incomplete-data behavior, and four staged build/verification plans. Staged all changes and created the requested commit.
   **Worked:** Yes.
+- **Asked:** Build only Stage 1 from `spec.md` in `index.html` using placeholder data, do not print code in chat, log this prompt, and run `git add -A && git commit -m "Stage 1: Static layout mockup"`.
+  **Changed:** Added a responsive static mockup with Provo map illustration, editable session-only sample limit fields, seven-day sample ratings, and a Day 1 hourly table; no scripts, map library, or live API calls. Staged all changes and created the requested commit.
+  **Worked:** Yes.

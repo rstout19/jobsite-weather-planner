@@ -1,0 +1,1001 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f3f6f7">
+  <meta name="description" content="A weather planning mockup for construction jobsites.">
+  <title>Jobsite Weather Planner</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #172e3d;
+      --muted: #657985;
+      --line: #dce5e8;
+      --paper: #ffffff;
+      --canvas: #f3f6f7;
+      --teal: #137b78;
+      --teal-dark: #0e625f;
+      --teal-pale: #e4f3f1;
+      --go: #26734f;
+      --go-bg: #e8f4ec;
+      --caution: #9a6714;
+      --caution-bg: #fbf1dc;
+      --no-go: #a7413b;
+      --no-go-bg: #fae9e7;
+      --shadow: 0 12px 32px rgb(26 56 70 / 6%);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-synthesis: none;
+      text-rendering: optimizeLegibility;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      background: var(--canvas);
+      color: var(--ink);
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    .topbar {
+      min-height: 72px;
+      background: var(--paper);
+      border-bottom: 1px solid var(--line);
+    }
+
+    .topbar-inner,
+    main,
+    .footer-inner {
+      width: min(1320px, calc(100% - 48px));
+      margin-inline: auto;
+    }
+
+    .topbar-inner {
+      min-height: 72px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 15px;
+      font-weight: 720;
+      letter-spacing: -0.02em;
+    }
+
+    .brand-mark {
+      width: 36px;
+      height: 36px;
+      display: grid;
+      place-items: center;
+      border-radius: 11px;
+      background: var(--teal);
+      color: white;
+      font-size: 17px;
+      font-weight: 750;
+    }
+
+    .header-meta,
+    .eyebrow,
+    .sample-label {
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 750;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+    }
+
+    .header-meta {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      letter-spacing: 0.04em;
+    }
+
+    .live-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #d58e33;
+      box-shadow: 0 0 0 3px #f8edda;
+    }
+
+    main {
+      padding-block: 34px 50px;
+    }
+
+    .page-heading {
+      display: flex;
+      align-items: end;
+      justify-content: space-between;
+      gap: 24px;
+      margin-bottom: 24px;
+    }
+
+    .eyebrow {
+      margin: 0 0 8px;
+      color: var(--teal);
+    }
+
+    h1,
+    h2,
+    h3,
+    p {
+      margin-top: 0;
+    }
+
+    h1 {
+      margin-bottom: 7px;
+      font-size: clamp(26px, 3vw, 36px);
+      letter-spacing: -0.045em;
+      line-height: 1.12;
+    }
+
+    .intro {
+      max-width: 650px;
+      margin-bottom: 0;
+      color: var(--muted);
+      font-size: 15px;
+    }
+
+    .sample-banner {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 22px;
+      padding: 13px 16px;
+      border: 1px solid #e8d8ae;
+      border-radius: 10px;
+      background: #fff9e9;
+      color: #70531e;
+    }
+
+    .sample-banner strong {
+      font-size: 12px;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+
+    .sample-banner p {
+      margin: 0;
+      font-size: 13px;
+    }
+
+    .sample-icon {
+      display: grid;
+      flex: 0 0 26px;
+      width: 26px;
+      height: 26px;
+      place-items: center;
+      border-radius: 50%;
+      background: #f2e3bf;
+      font-weight: 800;
+    }
+
+    .overview-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.45fr) minmax(320px, 0.85fr);
+      gap: 18px;
+      margin-bottom: 30px;
+    }
+
+    .panel {
+      min-width: 0;
+      border: 1px solid var(--line);
+      border-radius: 13px;
+      background: var(--paper);
+      box-shadow: var(--shadow);
+    }
+
+    .panel-padding {
+      padding: 20px;
+    }
+
+    .panel-heading {
+      display: flex;
+      align-items: start;
+      justify-content: space-between;
+      gap: 14px;
+      margin-bottom: 15px;
+    }
+
+    .panel-heading h2 {
+      margin: 0;
+      font-size: 16px;
+      letter-spacing: -0.02em;
+    }
+
+    .panel-heading p {
+      margin: 4px 0 0;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .map-placeholder {
+      position: relative;
+      height: 236px;
+      overflow: hidden;
+      border: 1px solid #d5e0dc;
+      border-radius: 9px;
+      background: #eaf1e4;
+    }
+
+    .map-placeholder svg {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .map-chip,
+    .map-attribution {
+      position: absolute;
+      padding: 6px 9px;
+      border: 1px solid rgb(255 255 255 / 75%);
+      border-radius: 6px;
+      background: rgb(255 255 255 / 92%);
+      box-shadow: 0 2px 8px rgb(22 46 61 / 10%);
+      color: #445b64;
+      font-size: 10px;
+      font-weight: 650;
+    }
+
+    .map-chip {
+      top: 11px;
+      left: 11px;
+    }
+
+    .map-attribution {
+      right: 9px;
+      bottom: 8px;
+      font-size: 9px;
+      font-weight: 550;
+    }
+
+    .location-line {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 13px;
+    }
+
+    .location-name {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      font-weight: 680;
+    }
+
+    .location-pin {
+      color: var(--teal);
+      font-size: 16px;
+    }
+
+    .coordinates {
+      color: var(--muted);
+      font-size: 12px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .session-note {
+      margin: 11px 0 0;
+      color: var(--muted);
+      font-size: 11px;
+    }
+
+    .settings-panel .panel-heading {
+      margin-bottom: 18px;
+    }
+
+    .settings-sample {
+      border-radius: 5px;
+      background: #f1f5f6;
+      color: #617680;
+      padding: 4px 7px;
+      font-size: 9px;
+      font-weight: 750;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+
+    .settings-group + .settings-group {
+      margin-top: 16px;
+      padding-top: 15px;
+      border-top: 1px solid #edf1f2;
+    }
+
+    .settings-title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin: 0 0 10px;
+      font-size: 12px;
+      font-weight: 730;
+    }
+
+    .activity-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--teal);
+    }
+
+    .activity-dot.concrete {
+      background: #b67a31;
+    }
+
+    .activity-dot.roofing {
+      background: #596da6;
+    }
+
+    .field-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .field {
+      display: block;
+      min-width: 0;
+      color: #536873;
+      font-size: 10px;
+      font-weight: 650;
+    }
+
+    .input-wrap {
+      display: flex;
+      align-items: center;
+      margin-top: 5px;
+      border: 1px solid #dbe4e7;
+      border-radius: 7px;
+      background: #fff;
+    }
+
+    .field input[type="number"] {
+      width: 100%;
+      min-width: 0;
+      height: 34px;
+      padding: 0 9px;
+      border: 0;
+      border-radius: 7px;
+      outline: none;
+      background: transparent;
+      color: var(--ink);
+      font: inherit;
+      font-size: 12px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .field input:focus-visible,
+    .checkbox-row input:focus-visible {
+      outline: 2px solid #2f9c96;
+      outline-offset: 2px;
+    }
+
+    .unit {
+      padding-right: 9px;
+      color: #7a8c94;
+      font-size: 10px;
+      white-space: nowrap;
+    }
+
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 9px;
+      color: #536873;
+      font-size: 11px;
+    }
+
+    .checkbox-row input {
+      accent-color: var(--teal);
+    }
+
+    .calendar-section,
+    .detail-section {
+      margin-top: 30px;
+    }
+
+    .section-heading {
+      display: flex;
+      align-items: end;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 14px;
+    }
+
+    .section-heading h2 {
+      margin: 0;
+      font-size: 19px;
+      letter-spacing: -0.03em;
+    }
+
+    .section-heading p {
+      margin: 4px 0 0;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .window-badge {
+      padding: 6px 9px;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      background: white;
+      color: #526771;
+      font-size: 11px;
+      white-space: nowrap;
+    }
+
+    .day-grid {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .day-card {
+      min-width: 0;
+      padding: 13px 11px 12px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: white;
+    }
+
+    .day-card.selected {
+      border-color: #57a9a2;
+      box-shadow: 0 0 0 2px rgb(19 123 120 / 10%);
+    }
+
+    .day-card-header {
+      display: flex;
+      align-items: start;
+      justify-content: space-between;
+      gap: 5px;
+      min-height: 40px;
+      margin-bottom: 9px;
+    }
+
+    .day-card h3 {
+      margin: 0;
+      font-size: 12px;
+      letter-spacing: -0.01em;
+    }
+
+    .day-date {
+      display: block;
+      margin-top: 2px;
+      color: var(--muted);
+      font-size: 10px;
+    }
+
+    .selected-tag {
+      color: var(--teal);
+      font-size: 8px;
+      font-weight: 750;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    .rating-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+      padding-top: 7px;
+      border-top: 1px solid #edf1f2;
+      font-size: 10px;
+    }
+
+    .rating-row + .rating-row {
+      margin-top: 7px;
+    }
+
+    .rating-name {
+      overflow: hidden;
+      color: #536873;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .rating-pill {
+      flex: 0 0 auto;
+      padding: 3px 6px;
+      border-radius: 5px;
+      font-size: 8px;
+      font-weight: 780;
+      letter-spacing: 0.025em;
+      text-transform: uppercase;
+    }
+
+    .go {
+      background: var(--go-bg);
+      color: var(--go);
+    }
+
+    .caution {
+      background: var(--caution-bg);
+      color: var(--caution);
+    }
+
+    .no-go {
+      background: var(--no-go-bg);
+      color: var(--no-go);
+    }
+
+    .detail-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.55fr) minmax(270px, 0.75fr);
+      gap: 16px;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+
+    caption {
+      padding: 0 0 12px;
+      color: var(--muted);
+      font-size: 11px;
+      text-align: left;
+    }
+
+    th {
+      padding: 9px 10px;
+      background: #f5f8f8;
+      color: #657985;
+      font-size: 9px;
+      font-weight: 750;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+    }
+
+    th:first-child,
+    td:first-child {
+      padding-left: 13px;
+    }
+
+    td {
+      padding: 8px 10px;
+      border-top: 1px solid #edf1f2;
+      color: #354c58;
+      font-size: 11px;
+    }
+
+    td:first-child {
+      color: var(--ink);
+      font-weight: 650;
+    }
+
+    .decision-list {
+      display: grid;
+      gap: 10px;
+    }
+
+    .decision-item {
+      padding: 12px;
+      border: 1px solid #e7edef;
+      border-radius: 8px;
+      background: #fcfdfd;
+    }
+
+    .decision-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 6px;
+      font-size: 11px;
+      font-weight: 720;
+    }
+
+    .decision-item p {
+      margin: 0;
+      color: #657985;
+      font-size: 10px;
+    }
+
+    .fine-print {
+      margin: 12px 0 0;
+      color: #71838b;
+      font-size: 10px;
+    }
+
+    footer {
+      border-top: 1px solid var(--line);
+      background: #fff;
+    }
+
+    .footer-inner {
+      display: flex;
+      justify-content: space-between;
+      gap: 15px;
+      padding-block: 17px;
+      color: var(--muted);
+      font-size: 10px;
+    }
+
+    @media (max-width: 1120px) {
+      .day-grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 900px) {
+      .overview-grid,
+      .detail-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .settings-panel {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        column-gap: 22px;
+      }
+
+      .settings-panel .panel-heading {
+        grid-column: 1 / -1;
+      }
+
+      .settings-group + .settings-group {
+        margin-top: 0;
+        padding-top: 0;
+        border-top: 0;
+      }
+    }
+
+    @media (max-width: 620px) {
+      .topbar-inner,
+      main,
+      .footer-inner {
+        width: min(100% - 28px, 1320px);
+      }
+
+      .topbar-inner {
+        min-height: 62px;
+      }
+
+      .topbar {
+        min-height: 62px;
+      }
+
+      .header-meta {
+        font-size: 9px;
+      }
+
+      main {
+        padding-top: 25px;
+      }
+
+      .page-heading {
+        align-items: start;
+        flex-direction: column;
+        gap: 12px;
+      }
+
+      .sample-banner {
+        align-items: start;
+      }
+
+      .sample-banner strong {
+        white-space: normal;
+      }
+
+      .panel-padding {
+        padding: 15px;
+      }
+
+      .map-placeholder {
+        height: 205px;
+      }
+
+      .settings-panel {
+        display: block;
+      }
+
+      .settings-panel .panel-heading {
+        margin-bottom: 16px;
+      }
+
+      .settings-group + .settings-group {
+        margin-top: 15px;
+        padding-top: 14px;
+        border-top: 1px solid #edf1f2;
+      }
+
+      .day-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .section-heading {
+        align-items: start;
+        flex-direction: column;
+      }
+
+      .window-badge {
+        white-space: normal;
+      }
+
+      .footer-inner {
+        flex-direction: column;
+        gap: 5px;
+      }
+    }
+
+    @media (max-width: 370px) {
+      .day-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .day-card-header {
+        min-height: auto;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">J</span>
+        <span>Jobsite Weather Planner</span>
+      </div>
+      <div class="header-meta">
+        <span class="live-dot" aria-hidden="true"></span>
+        <span>Static preview</span>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="page-heading" aria-labelledby="page-title">
+      <div>
+        <p class="eyebrow">Field planning · Provo, Utah</p>
+        <h1 id="page-title">Plan around the weather.</h1>
+        <p class="intro">A seven-day view of conditions that can affect lifts, pours, and roof work.</p>
+      </div>
+      <span class="sample-label">Stage 1 mockup</span>
+    </section>
+
+    <aside class="sample-banner" aria-label="Sample data notice">
+      <span class="sample-icon" aria-hidden="true">i</span>
+      <div>
+        <strong>Sample data · not a live forecast</strong>
+        <p>This static preview uses placeholder weather and ratings. The map, forecast, and rating controls do not update yet.</p>
+      </div>
+    </aside>
+
+    <section class="overview-grid" aria-label="Jobsite and project limits">
+      <article class="panel panel-padding">
+        <div class="panel-heading">
+          <div>
+            <h2>Jobsite location</h2>
+            <p>Map preview · location selection arrives in Stage 2</p>
+          </div>
+          <span class="settings-sample">Placeholder map</span>
+        </div>
+        <div class="map-placeholder" role="img" aria-label="Static illustrated map preview centered on Provo, Utah. Map interaction is not available in this mockup.">
+          <span class="map-chip">PROVO · UTAH COUNTY</span>
+          <svg viewBox="0 0 820 330" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+            <rect width="820" height="330" fill="#eaf1e4"/>
+            <path d="M0 50h820M0 150h820M0 260h820M95 0v330M245 0v330M425 0v330M600 0v330M760 0v330" stroke="#dbe7d4" stroke-width="2"/>
+            <path d="M0 103c113-35 161 8 250-4s145-58 251-31 171 13 319-12M-20 213c112-35 200 23 297 0s174-49 290-16 169 4 278-28" fill="none" stroke="#ffffff" stroke-width="13" stroke-linecap="round"/>
+            <path d="M0 103c113-35 161 8 250-4s145-58 251-31 171 13 319-12M-20 213c112-35 200 23 297 0s174-49 290-16 169 4 278-28" fill="none" stroke="#d0d9d4" stroke-width="2" stroke-linecap="round"/>
+            <path d="M365-12c-18 50 24 65 5 113s-42 63-17 108 31 73 11 133" fill="none" stroke="#a9d8d6" stroke-width="12" stroke-linecap="round"/>
+            <path d="M365-12c-18 50 24 65 5 113s-42 63-17 108 31 73 11 133" fill="none" stroke="#d8efeb" stroke-width="5" stroke-linecap="round"/>
+            <path d="M504 174c35-21 75-16 99 5 18 16 22 47 7 66-15 18-51 26-86 12-36-14-49-54-20-83Z" fill="#d2e6c6"/>
+            <path d="M681 5l52 0 0 38-52 0zM40 232l74 0 0 42-74 0zM650 235l78 0 0 38-78 0zM535 60l61 0 0 35-61 0z" fill="#e2eadc"/>
+            <text x="64" y="82" fill="#70857b" font-size="12" font-family="system-ui, sans-serif">N UNIVERSITY AVE</text>
+            <text x="526" y="147" fill="#70857b" font-size="12" font-family="system-ui, sans-serif">CENTER ST</text>
+            <text x="534" y="222" fill="#66865a" font-size="13" font-weight="650" font-family="system-ui, sans-serif">CITY PARK</text>
+            <text x="106" y="188" fill="#73857c" font-size="13" font-family="system-ui, sans-serif">PROVO</text>
+            <circle cx="414" cy="164" r="22" fill="#147b78" opacity=".14"/>
+            <circle cx="414" cy="164" r="11" fill="#ffffff"/>
+            <circle cx="414" cy="164" r="7" fill="#147b78"/>
+            <path d="M414 153c-8 0-14 6-14 14 0 10 14 23 14 23s14-13 14-23c0-8-6-14-14-14Z" fill="#147b78" transform="translate(0 -20)"/>
+            <circle cx="414" cy="147" r="4" fill="white"/>
+          </svg>
+          <span class="map-attribution">Illustrative preview · not a live map</span>
+        </div>
+        <div class="location-line">
+          <div class="location-name"><span class="location-pin" aria-hidden="true">●</span> Provo, UT</div>
+          <span class="coordinates">40.2338, -111.6585</span>
+        </div>
+      </article>
+
+      <article class="panel panel-padding settings-panel">
+        <div class="panel-heading">
+          <div>
+            <h2>Project limits</h2>
+            <p>Example inputs · kept in this page only</p>
+          </div>
+          <span class="settings-sample">Sample values</span>
+        </div>
+
+        <section class="settings-group" aria-labelledby="crane-settings">
+          <h3 class="settings-title" id="crane-settings"><span class="activity-dot"></span>Crane lifts</h3>
+          <label class="field">Maximum permitted wind gust
+            <span class="input-wrap">
+              <input type="number" value="25" min="0" aria-label="Sample crane maximum permitted wind gust">
+              <span class="unit">mph</span>
+            </span>
+          </label>
+        </section>
+
+        <section class="settings-group" aria-labelledby="concrete-settings">
+          <h3 class="settings-title" id="concrete-settings"><span class="activity-dot concrete"></span>Concrete pours</h3>
+          <label class="checkbox-row"><input type="checkbox"> Cold-weather plan available</label>
+          <div class="field-grid">
+            <label class="field">Project minimum temperature
+              <span class="input-wrap">
+                <input type="number" placeholder="Optional" aria-label="Sample project minimum concrete temperature">
+                <span class="unit">°F</span>
+              </span>
+            </label>
+            <label class="field">Project maximum temperature
+              <span class="input-wrap">
+                <input type="number" placeholder="Optional" aria-label="Sample project maximum concrete temperature">
+                <span class="unit">°F</span>
+              </span>
+            </label>
+          </div>
+        </section>
+
+        <section class="settings-group" aria-labelledby="roofing-settings">
+          <h3 class="settings-title" id="roofing-settings"><span class="activity-dot roofing"></span>Roofing</h3>
+          <div class="field-grid">
+            <label class="field">Maximum wind gust
+              <span class="input-wrap">
+                <input type="number" value="20" min="0" aria-label="Sample roofing maximum permitted wind gust">
+                <span class="unit">mph</span>
+              </span>
+            </label>
+            <label class="field">Product temperature range
+              <span class="input-wrap">
+                <input type="text" value="35–100°F" aria-label="Sample roofing product temperature range">
+              </span>
+            </label>
+          </div>
+        </section>
+        <p class="session-note">Editing these examples does not change the sample ratings. Values are not saved.</p>
+      </article>
+    </section>
+
+    <section class="calendar-section" aria-labelledby="calendar-title">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">Seven-day outlook · placeholder</p>
+          <h2 id="calendar-title">Daily work ratings</h2>
+          <p>Sample screening ratings for the selected work window.</p>
+        </div>
+        <span class="window-badge">Work window · 07:00–17:00 local <span aria-hidden="true">·</span> [start, end)</span>
+      </div>
+
+      <div class="day-grid" aria-label="Seven days of sample activity ratings">
+        <article class="day-card selected">
+          <div class="day-card-header"><div><h3>Day 1</h3><span class="day-date">Sample · selected</span></div><span class="selected-tag">Sample</span></div>
+          <div class="rating-row"><span class="rating-name">Crane lifts</span><span class="rating-pill caution">Caution</span></div>
+          <div class="rating-row"><span class="rating-name">Concrete</span><span class="rating-pill go">Go</span></div>
+          <div class="rating-row"><span class="rating-name">Roofing</span><span class="rating-pill no-go">No-Go</span></div>
+        </article>
+        <article class="day-card">
+          <div class="day-card-header"><div><h3>Day 2</h3><span class="day-date">Sample data</span></div></div>
+          <div class="rating-row"><span class="rating-name">Crane lifts</span><span class="rating-pill go">Go</span></div>
+          <div class="rating-row"><span class="rating-name">Concrete</span><span class="rating-pill caution">Caution</span></div>
+          <div class="rating-row"><span class="rating-name">Roofing</span><span class="rating-pill go">Go</span></div>
+        </article>
+        <article class="day-card">
+          <div class="day-card-header"><div><h3>Day 3</h3><span class="day-date">Sample data</span></div></div>
+          <div class="rating-row"><span class="rating-name">Crane lifts</span><span class="rating-pill no-go">No-Go</span></div>
+          <div class="rating-row"><span class="rating-name">Concrete</span><span class="rating-pill go">Go</span></div>
+          <div class="rating-row"><span class="rating-name">Roofing</span><span class="rating-pill caution">Caution</span></div>
+        </article>
+        <article class="day-card">
+          <div class="day-card-header"><div><h3>Day 4</h3><span class="day-date">Sample data</span></div></div>
+          <div class="rating-row"><span class="rating-name">Crane lifts</span><span class="rating-pill go">Go</span></div>
+          <div class="rating-row"><span class="rating-name">Concrete</span><span class="rating-pill go">Go</span></div>
+          <div class="rating-row"><span class="rating-name">Roofing</span><span class="rating-pill go">Go</span></div>
+        </article>
+        <article class="day-card">
+          <div class="day-card-header"><div><h3>Day 5</h3><span class="day-date">Sample data</span></div></div>
+          <div class="rating-row"><span class="rating-name">Crane lifts</span><span class="rating-pill caution">Caution</span></div>
+          <div class="rating-row"><span class="rating-name">Concrete</span><span class="rating-pill caution">Caution</span></div>
+          <div class="rating-row"><span class="rating-name">Roofing</span><span class="rating-pill no-go">No-Go</span></div>
+        </article>
+        <article class="day-card">
+          <div class="day-card-header"><div><h3>Day 6</h3><span class="day-date">Sample data</span></div></div>
+          <div class="rating-row"><span class="rating-name">Crane lifts</span><span class="rating-pill go">Go</span></div>
+          <div class="rating-row"><span class="rating-name">Concrete</span><span class="rating-pill caution">Caution</span></div>
+          <div class="rating-row"><span class="rating-name">Roofing</span><span class="rating-pill caution">Caution</span></div>
+        </article>
+        <article class="day-card">
+          <div class="day-card-header"><div><h3>Day 7</h3><span class="day-date">Sample data</span></div></div>
+          <div class="rating-row"><span class="rating-name">Crane lifts</span><span class="rating-pill go">Go</span></div>
+          <div class="rating-row"><span class="rating-name">Concrete</span><span class="rating-pill no-go">No-Go</span></div>
+          <div class="rating-row"><span class="rating-name">Roofing</span><span class="rating-pill go">Go</span></div>
+        </article>
+      </div>
+    </section>
+
+    <section class="detail-section" aria-labelledby="detail-title">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">Static preview · no day selection yet</p>
+          <h2 id="detail-title">Day 1 conditions</h2>
+          <p>Hourly placeholder values during the 07:00–17:00 local work window.</p>
+        </div>
+        <span class="settings-sample">All values are sample data</span>
+      </div>
+
+      <div class="detail-grid">
+        <article class="panel panel-padding">
+          <h3 class="settings-title">Hourly weather · Day 1</h3>
+          <div class="table-wrap">
+            <table>
+              <caption>Provo, UT · illustrative values only · precipitation shown as hourly accumulation</caption>
+              <thead>
+                <tr><th scope="col">Local time</th><th scope="col">Temp</th><th scope="col">Precip.</th><th scope="col">Wind</th><th scope="col">Gusts</th><th scope="col">Conditions</th></tr>
+              </thead>
+              <tbody>
+                <tr><td>07:00</td><td>44°F</td><td>0.00 in</td><td>4 mph</td><td>8 mph</td><td>Clear</td></tr>
+                <tr><td>08:00</td><td>49°F</td><td>0.00 in</td><td>5 mph</td><td>10 mph</td><td>Clear</td></tr>
+                <tr><td>09:00</td><td>55°F</td><td>0.00 in</td><td>6 mph</td><td>12 mph</td><td>Sunny</td></tr>
+                <tr><td>10:00</td><td>63°F</td><td>0.00 in</td><td>8 mph</td><td>15 mph</td><td>Sunny</td></tr>
+                <tr><td>11:00</td><td>72°F</td><td>0.00 in</td><td>10 mph</td><td>19 mph</td><td>Sunny</td></tr>
+                <tr><td>12:00</td><td>78°F</td><td>0.00 in</td><td>11 mph</td><td>22 mph</td><td>Sunny</td></tr>
+                <tr><td>13:00</td><td>83°F</td><td>0.00 in</td><td>10 mph</td><td>20 mph</td><td>Sunny</td></tr>
+                <tr><td>14:00</td><td>87°F</td><td>0.00 in</td><td>9 mph</td><td>18 mph</td><td>Sunny</td></tr>
+                <tr><td>15:00</td><td>84°F</td><td>0.00 in</td><td>8 mph</td><td>16 mph</td><td>Clear</td></tr>
+                <tr><td>16:00</td><td>77°F</td><td>0.00 in</td><td>6 mph</td><td>13 mph</td><td>Clear</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </article>
+
+        <aside class="panel panel-padding" aria-label="Sample rating explanations">
+          <h3 class="settings-title">Why these sample ratings?</h3>
+          <div class="decision-list">
+            <div class="decision-item">
+              <div class="decision-title">Crane lifts <span class="rating-pill caution">Caution</span></div>
+              <p>Peak gust 22 mph · caution begins at 20 mph (80% of 25 mph limit).</p>
+            </div>
+            <div class="decision-item">
+              <div class="decision-title">Concrete pours <span class="rating-pill go">Go</span></div>
+              <p>44–87°F · below the 90°F caution point · no sample precipitation.</p>
+            </div>
+            <div class="decision-item">
+              <div class="decision-title">Roofing <span class="rating-pill no-go">No-Go</span></div>
+              <p>Peak gust 22 mph · at or above the sample 20 mph wind limit.</p>
+            </div>
+          </div>
+          <p class="fine-print">Screening examples only. Confirm current conditions, approved plans, and manufacturer limits onsite.</p>
+        </aside>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="footer-inner">
+      <span>Jobsite Weather Planner · static Stage 1 mockup</span>
+      <span>Sample content only · no live weather or safety determination</span>
+    </div>
+  </footer>
+</body>
+</html>
