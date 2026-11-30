@@ -382,7 +382,8 @@
       background: #fff;
     }
 
-    .field input[type="number"] {
+    .field input[type="number"],
+    .field input[type="time"] {
       width: 100%;
       min-width: 0;
       height: 34px;
@@ -395,6 +396,10 @@
       font: inherit;
       font-size: 12px;
       font-variant-numeric: tabular-nums;
+    }
+
+    .shift-window-status.is-error {
+      color: #a94741;
     }
 
     .field input:focus-visible,
@@ -520,6 +525,16 @@
       margin-top: 2px;
       color: var(--muted);
       font-size: 10px;
+    }
+
+    .overnight-note {
+      margin: 0 0 9px;
+      padding: 6px 8px;
+      border-radius: 6px;
+      background: #f5f8f8;
+      color: #647881;
+      font-size: 9px;
+      line-height: 1.4;
     }
 
     .selected-tag {
@@ -894,10 +909,29 @@
         <div class="panel-heading">
           <div>
             <h2>Project limits</h2>
-            <p>Example inputs · kept in this page only</p>
+            <p>Crew shift and project limits · session only</p>
           </div>
-          <span class="settings-sample">Sample values</span>
+          <span class="settings-sample">Not saved</span>
         </div>
+
+        <section class="settings-group" aria-labelledby="shift-settings">
+          <h3 class="settings-title" id="shift-settings"><span class="activity-dot"></span>Crew shift hours</h3>
+          <div class="field-grid">
+            <label class="field">Shift start
+              <span class="input-wrap">
+                <input id="shift-start" type="time" value="07:00" min="00:00" max="23:00" step="3600" aria-label="Crew shift start time in jobsite local time">
+                <span class="unit">local</span>
+              </span>
+            </label>
+            <label class="field">Shift end
+              <span class="input-wrap">
+                <input id="shift-end" type="time" value="17:00" min="00:00" max="23:00" step="3600" aria-label="Crew shift end time in jobsite local time">
+                <span class="unit">local</span>
+              </span>
+            </label>
+          </div>
+          <p class="session-note shift-window-status" id="shift-window-status" role="status" aria-live="polite">Start hour included; end hour excluded. Same-day shifts only. Overnight lows are displayed separately and excluded from ratings.</p>
+        </section>
 
         <section class="settings-group" aria-labelledby="crane-settings">
           <h3 class="settings-title" id="crane-settings"><span class="activity-dot"></span>Crane lifts</h3>
@@ -960,9 +994,9 @@
         <div>
           <p class="eyebrow">Seven-day outlook · live ratings</p>
           <h2 id="calendar-title">Daily work ratings</h2>
-          <p>Each daily rating uses forecast hours from 07:00 up to (but not including) 17:00.</p>
+          <p>Ratings use only active crew-shift hours in the jobsite's local time; pre-shift overnight lows are shown separately.</p>
         </div>
-        <span class="window-badge">Work window · 07:00–17:00 local <span aria-hidden="true">·</span> [start, end)</span>
+        <span class="window-badge">Crew shift · <span id="shift-window-label">07:00–17:00</span> local <span aria-hidden="true">·</span> [start, end)</span>
       </div>
 
       <p class="rating-status" id="rating-status" role="status" aria-live="polite">Loading forecast and daily ratings…</p>
@@ -1025,6 +1059,7 @@
       <div class="detail-grid">
         <article class="panel panel-padding">
           <h3 class="settings-title" id="hourly-title">Hourly weather · Day 1</h3>
+          <p class="overnight-note" id="overnight-low-note" role="status" aria-live="polite">Overnight low will appear after the forecast loads.</p>
           <div class="table-wrap">
             <table>
               <caption>Live Open-Meteo data · <span id="forecast-timezone">jobsite local time</span> · hourly precipitation accumulation</caption>
@@ -1091,7 +1126,12 @@
         ratingStatus: document.getElementById("rating-status"),
         selectedDayStatus: document.getElementById("selected-day-status"),
         selectedRatingTitle: document.getElementById("selected-rating-title"),
-        selectedRatings: document.getElementById("selected-ratings")
+        selectedRatings: document.getElementById("selected-ratings"),
+        shiftStart: document.getElementById("shift-start"),
+        shiftEnd: document.getElementById("shift-end"),
+        shiftWindowStatus: document.getElementById("shift-window-status"),
+        shiftWindowLabel: document.getElementById("shift-window-label"),
+        overnightLow: document.getElementById("overnight-low-note")
       };
       let activeRequest;
       let currentHourly;
@@ -1181,8 +1221,29 @@
         return Number.isFinite(value) ? value : undefined;
       }
 
+      function readShiftHour(id) {
+        const value = document.getElementById(id)?.value;
+        const match = typeof value === "string" ? value.match(/^([01]\d|2[0-3]):00$/) : null;
+        return match ? Number(match[1]) : undefined;
+      }
+
+      function formatShiftHour(hour) {
+        return `${String(hour).padStart(2, "0")}:00`;
+      }
+
+      function formatShiftRange(startHour, endHour) {
+        return `${formatShiftHour(startHour)}–${formatShiftHour(endHour)}`;
+      }
+
       function getSettings() {
+        const shiftStartHour = readShiftHour("shift-start");
+        const shiftEndHour = readShiftHour("shift-end");
         return {
+          shiftStartHour,
+          shiftEndHour,
+          shiftHoursValid: shiftStartHour !== undefined &&
+            shiftEndHour !== undefined &&
+            shiftStartHour < shiftEndHour,
           craneWindLimit: readConfiguredNumber("crane-wind-limit"),
           concreteColdPlan: document.getElementById("concrete-cold-plan").checked,
           concreteMinTemp: readConfiguredNumber("concrete-min-temp"),
@@ -1191,6 +1252,19 @@
           roofingMinTemp: readConfiguredNumber("roofing-min-temp"),
           roofingMaxTemp: readConfiguredNumber("roofing-max-temp")
         };
+      }
+
+      function updateShiftWindowStatus(settings) {
+        const valid = settings.shiftHoursValid;
+        elements.shiftStart.setAttribute("aria-invalid", String(!valid));
+        elements.shiftEnd.setAttribute("aria-invalid", String(!valid));
+        elements.shiftWindowStatus.classList.toggle("is-error", !valid);
+        elements.shiftWindowStatus.textContent = valid
+          ? `Active shift ${formatShiftRange(settings.shiftStartHour, settings.shiftEndHour)} · start included, end excluded. Overnight lows before the shift are shown separately and do not affect ratings.`
+          : "Enter whole-hour times with the end later than the start. Cross-midnight shifts are not supported.";
+        elements.shiftWindowLabel.textContent = valid
+          ? formatShiftRange(settings.shiftStartHour, settings.shiftEndHour)
+          : "Invalid range";
       }
 
       function compactNumber(value) {
@@ -1205,8 +1279,8 @@
         return rows.reduce((best, row) => row[field] < best[field] ? row : best);
       }
 
-      function hasCompleteHours(rows, fields) {
-        return rows.length === 10 && rows.every(row =>
+      function hasCompleteHours(rows, fields, expectedHours) {
+        return rows.length === expectedHours && rows.every(row =>
           fields.every(field => typeof row[field] === "number" && Number.isFinite(row[field]))
         );
       }
@@ -1216,8 +1290,9 @@
       }
 
       function craneRating(rows, settings) {
-        if (!hasCompleteHours(rows, ["wind_gusts_10m"])) {
-          return noRating("Hourly wind gust data is incomplete for the full work window.");
+        const expectedHours = settings.shiftEndHour - settings.shiftStartHour;
+        if (!hasCompleteHours(rows, ["wind_gusts_10m"], expectedHours)) {
+          return noRating(`Hourly wind gust data is incomplete for the full ${formatShiftRange(settings.shiftStartHour, settings.shiftEndHour)} crew shift.`);
         }
 
         const limit = settings.craneWindLimit;
@@ -1250,8 +1325,9 @@
       }
 
       function concreteRating(rows, settings) {
-        if (!hasCompleteHours(rows, ["temperature_2m", "precipitation"])) {
-          return noRating("Hourly temperature or precipitation data is incomplete for the full work window.");
+        const expectedHours = settings.shiftEndHour - settings.shiftStartHour;
+        if (!hasCompleteHours(rows, ["temperature_2m", "precipitation"], expectedHours)) {
+          return noRating(`Hourly temperature or precipitation data is incomplete for the full ${formatShiftRange(settings.shiftStartHour, settings.shiftEndHour)} crew shift.`);
         }
 
         const { concreteColdPlan, concreteMinTemp, concreteMaxTemp } = settings;
@@ -1312,8 +1388,9 @@
       }
 
       function roofingRating(rows, settings) {
-        if (!hasCompleteHours(rows, ["temperature_2m", "precipitation", "wind_gusts_10m"])) {
-          return noRating("Hourly temperature, precipitation, or gust data is incomplete for the full work window.");
+        const expectedHours = settings.shiftEndHour - settings.shiftStartHour;
+        if (!hasCompleteHours(rows, ["temperature_2m", "precipitation", "wind_gusts_10m"], expectedHours)) {
+          return noRating(`Hourly temperature, precipitation, or gust data is incomplete for the full ${formatShiftRange(settings.shiftStartHour, settings.shiftEndHour)} crew shift.`);
         }
 
         const windLimit = settings.roofingWindLimit;
@@ -1373,16 +1450,20 @@
         };
       }
 
-      function forecastRowsForDay(date, hourly) {
+      function hourlyIndexesForDay(date, hourly) {
         const indexesByHour = new Map();
         hourly.time.forEach((time, index) => {
           if (time.slice(0, 10) === date) {
             indexesByHour.set(time.slice(11, 16), index);
           }
         });
+        return indexesByHour;
+      }
 
+      function forecastRowsForDay(date, hourly, startHour, endHour) {
+        const indexesByHour = hourlyIndexesForDay(date, hourly);
         const rows = [];
-        for (let hour = 7; hour < 17; hour += 1) {
+        for (let hour = startHour; hour < endHour; hour += 1) {
           const label = `${String(hour).padStart(2, "0")}:00`;
           const index = indexesByHour.get(label);
           if (index === undefined) {
@@ -1398,6 +1479,46 @@
           });
         }
         return rows;
+      }
+
+      function overnightLowForDay(date, hourly, shiftStartHour) {
+        if (!Number.isInteger(shiftStartHour)) {
+          return { status: "invalid" };
+        }
+        if (shiftStartHour === 0) {
+          return { status: "none" };
+        }
+
+        const indexesByHour = hourlyIndexesForDay(date, hourly);
+        const rows = [];
+        for (let hour = 0; hour < shiftStartHour; hour += 1) {
+          const label = `${String(hour).padStart(2, "0")}:00`;
+          const index = indexesByHour.get(label);
+          if (index !== undefined) {
+            rows.push({
+              time: hourly.time[index],
+              temperature_2m: hourly.temperature_2m[index]
+            });
+          }
+        }
+
+        if (rows.length !== shiftStartHour || rows.some(row => !Number.isFinite(row.temperature_2m))) {
+          return { status: "incomplete" };
+        }
+        return { status: "available", row: minRow(rows, "temperature_2m") };
+      }
+
+      function overnightLowText(overnightLow) {
+        if (overnightLow.status === "invalid") {
+          return "Overnight low unavailable until the shift hours are valid.";
+        }
+        if (overnightLow.status === "none") {
+          return "No pre-shift hours before 00:00; overnight low not available.";
+        }
+        if (overnightLow.status === "incomplete") {
+          return "Overnight low unavailable because pre-shift temperature data is incomplete.";
+        }
+        return `Overnight low ${compactNumber(overnightLow.row.temperature_2m)}°F at ${overnightLow.row.time.slice(11, 16)} · outside crew shift; excluded from ratings.`;
       }
 
       function addCalendarDays(date, offset) {
@@ -1456,6 +1577,10 @@
         select.addEventListener("click", () => selectDay(dayData.date, true));
         header.append(select);
         card.append(header);
+        const overnightNote = document.createElement("p");
+        overnightNote.className = "overnight-note";
+        overnightNote.textContent = overnightLowText(dayData.overnightLow);
+        card.append(overnightNote);
 
         const activities = [
           ["Crane lifts", dayData.ratings.crane],
@@ -1483,17 +1608,31 @@
 
       function renderDailyRatings(hourly) {
         const settings = getSettings();
+        updateShiftWindowStatus(settings);
         const firstDate = hourly.time[0].slice(0, 10);
         const previousSelectedDate = selectedDate;
         const days = [];
         let completeDayCount = 0;
+        const expectedHours = settings.shiftHoursValid
+          ? settings.shiftEndHour - settings.shiftStartHour
+          : 0;
 
         for (let offset = 0; offset < 7; offset += 1) {
           const date = addCalendarDays(firstDate, offset);
-          const rows = forecastRowsForDay(date, hourly);
-          const completeWorkWindow = rows.length === 10;
-          const incomplete = () => noRating("Forecast is incomplete for one or more hours in the 07:00–17:00 work window.");
-          const ratings = completeWorkWindow
+          const rows = settings.shiftHoursValid
+            ? forecastRowsForDay(date, hourly, settings.shiftStartHour, settings.shiftEndHour)
+            : [];
+          const overnightLow = overnightLowForDay(date, hourly, settings.shiftStartHour);
+          const completeShift = settings.shiftHoursValid && rows.length === expectedHours;
+          const incomplete = () => noRating(`Forecast is incomplete for one or more hours in the ${formatShiftRange(settings.shiftStartHour, settings.shiftEndHour)} crew shift.`);
+          const invalidShift = () => noRating("Enter a valid same-day crew shift with the end later than the start.");
+          const ratings = !settings.shiftHoursValid
+            ? {
+                crane: invalidShift(),
+                concrete: invalidShift(),
+                roofing: invalidShift()
+              }
+            : completeShift
             ? {
                 crane: craneRating(rows, settings),
                 concrete: concreteRating(rows, settings),
@@ -1512,28 +1651,34 @@
             dayNumber: offset + 1,
             date,
             rows,
-            ratings
+            ratings,
+            shiftValid: settings.shiftHoursValid,
+            startHour: settings.shiftStartHour,
+            endHour: settings.shiftEndHour,
+            expectedHours,
+            overnightLow
           });
         }
 
         currentDays = new Map(days.map(day => [day.date, day]));
         selectedDate = currentDays.has(previousSelectedDate) ? previousSelectedDate : firstDate;
         elements.dayGrid.replaceChildren(...days.map(day => makeDayCard(day, day.date === selectedDate)));
-        elements.ratingStatus.textContent = `Live forecast ratings · ${completeDayCount} of 7 days have complete required data for all activities. Incomplete activity data is shown as No rating.`;
+        elements.ratingStatus.textContent = settings.shiftHoursValid
+          ? `Live forecast ratings · ${formatShiftRange(settings.shiftStartHour, settings.shiftEndHour)} local crew shift · ${completeDayCount} of 7 days have complete required data for all activities. Incomplete activity data is shown as No rating.`
+          : "Daily ratings are withheld until valid same-day crew shift hours are entered.";
         selectDay(selectedDate);
       }
 
       function renderHourlyTable(day, hourly) {
-        const indexesByHour = new Map();
-        hourly.time.forEach((time, index) => {
-          if (time.slice(0, 10) === day.date) {
-            indexesByHour.set(time.slice(11, 16), index);
-          }
-        });
+        if (!day.shiftValid) {
+          showTableMessage("Enter a valid same-day crew shift to view the active-hours table.");
+          return;
+        }
 
+        const indexesByHour = hourlyIndexesForDay(day.date, hourly);
         const rows = [];
         let availableHours = 0;
-        for (let hour = 7; hour < 17; hour += 1) {
+        for (let hour = day.startHour; hour < day.endHour; hour += 1) {
           const label = `${String(hour).padStart(2, "0")}:00`;
           const index = indexesByHour.get(label);
           const row = document.createElement("tr");
@@ -1583,11 +1728,15 @@
         elements.hourlyTitle.textContent = `Hourly weather · Day ${day.dayNumber}`;
         elements.selectedRatingTitle.textContent = `Activity ratings · Day ${day.dayNumber}`;
         elements.forecastDay.textContent = `${formatCalendarDate(day.date)} · ${day.date} · ${currentTimezone}`;
+        elements.overnightLow.textContent = overnightLowText(day.overnightLow);
 
         const withheld = activities.filter(([, rating]) => rating.status === "No rating");
-        if (day.rows.length < 10) {
-          const missing = 10 - day.rows.length;
-          elements.selectedDayStatus.textContent = `${missing} of 10 work-window hours are missing. Activity ratings are withheld until required data is complete.`;
+        if (!day.shiftValid) {
+          elements.selectedDayStatus.textContent = "Activity ratings are withheld until a valid same-day crew shift is entered.";
+          elements.selectedDayStatus.className = "detail-status is-incomplete";
+        } else if (day.rows.length < day.expectedHours) {
+          const missing = day.expectedHours - day.rows.length;
+          elements.selectedDayStatus.textContent = `${missing} of ${day.expectedHours} active shift hours are missing. Activity ratings are withheld until required data is complete.`;
           elements.selectedDayStatus.className = "detail-status is-incomplete";
         } else if (withheld.length > 0) {
           elements.selectedDayStatus.textContent = "One or more activity ratings are withheld because forecast data or project settings are incomplete. See the activity details.";
@@ -1599,7 +1748,7 @@
           elements.selectedDayStatus.textContent = "One or more hourly readings are unavailable. Activity ratings use the required values that are present.";
           elements.selectedDayStatus.className = "detail-status is-incomplete";
         } else {
-          elements.selectedDayStatus.textContent = "All required forecast values are available for this work window. Review each activity's threshold details below.";
+          elements.selectedDayStatus.textContent = "All required forecast values are available for this crew shift. Review each activity's threshold details below.";
           elements.selectedDayStatus.className = "detail-status";
         }
 
@@ -1659,6 +1808,7 @@
         elements.selectedDayStatus.textContent = message;
         elements.selectedDayStatus.className = "detail-status";
         elements.selectedRatings.replaceChildren();
+        elements.overnightLow.textContent = "Overnight low is unavailable until a forecast loads.";
       }
 
       function recalculateRatings() {

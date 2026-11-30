@@ -14,11 +14,20 @@ Help a site planner screen the next seven days of weather at a jobsite and ident
 - Clicking the map moves the jobsite marker, displays the selected latitude and longitude, and loads a forecast for that location.
 - Show seven local calendar days of hourly forecast data, starting with the current local day.
 - Show one daily **Go**, **Caution**, or **No-Go** rating for each activity. Selecting a day opens its hourly weather and the conditions that drove each rating.
-- Evaluate the fixed work window **[07:00, 17:00)** in the jobsite's local timezone; include the 07:00 hour and exclude the 17:00 hour.
+- Provide editable crew shift hours in the jobsite's local timezone, defaulting to **[07:00, 17:00)**; include the start hour and exclude the end hour.
 - Provide session-only controls for project-specific limits: crane maximum permitted wind gust; concrete cold-/hot-weather plan and any project-specific limits; roofing maximum permitted wind gust and approved installation temperature range. Do not persist these values; missing required limits must not produce Go ratings.
 - Keep the spec's screening cutoffs fixed in the first version and label them as planner heuristics, not regulatory limits. Project-specific equipment, material, and plan limits may be entered for the current session and take precedence where applicable.
 - If forecast data is unavailable, show an explicit error and do not present stale data as current.
 - If any required hourly value is missing for an evaluated hour, show a data-gap notice and withhold that activity's rating rather than rating incomplete data.
+
+## Features
+
+### Feature 1: Crew Shift Hours Filter
+
+- Provide editable whole-hour shift start and end controls, defaulting to **07:00** and **17:00** in the jobsite's local timezone.
+- Use the half-open interval **[start, end)** for daily Crane lifts, Concrete pours, and Roofing calculations. Hours outside the active shift must not trigger those ratings.
+- Support same-day shifts only: the end must be later than the start. Reject an invalid range clearly and withhold daily ratings until it is corrected.
+- For each day, show the minimum forecast temperature from local midnight up to (but not including) the shift start as the **overnight low**, with its local time. Label it as outside the shift and excluded from ratings, even when it crosses an activity threshold.
 
 ## Forecast data
 
@@ -166,4 +175,5 @@ Make each day selectable and show its hourly table and rating triggers. Add expl
 
 - Selecting each day shows the correct hourly data, rating, threshold, and triggering hour(s).
 - API failures, incomplete forecast hours, and missing project limits are communicated clearly; stale data is not presented as current and incomplete data is not rated.
+- Changing the crew shift updates all three activities using the inclusive start and exclusive end; invalid and cross-midnight ranges are rejected, and overnight lows are shown but excluded from ratings.
 - The map, calendar, controls, and detail table remain usable at mobile viewport sizes.
