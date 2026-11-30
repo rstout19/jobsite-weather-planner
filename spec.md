@@ -92,6 +92,32 @@ Use this synthetic example to verify the rating rules; it is not a live forecast
 | Concrete; no more restrictive project limits | Temperatures stay within 40–89°F and every hour's precipitation is below 0.01 in. | **Go** |
 | Roofing; maximum wind limit **20 mph**, product temperature range **35–100°F** | The 22 mph gust is at or above the configured 20 mph limit. Temperatures are more than 5°F inside the product range. | **No-Go** |
 
+## Validation
+
+### Live Day 1 cross-check — November 30, 2026
+
+This dated forecast snapshot is separate from the synthetic hand-worked example above. The app's Day 1 work window is 07:00–16:00 local time (the 17:00 hour is excluded) at Provo, UT (40.2338, -111.6585).
+
+| Metric | Open-Meteo values shown in the UI, full work window | weather.gov hourly forecast, available 11:00–16:00 local |
+|---|---|---|
+| Maximum hourly wind speed | 11.9 mph at 08:00 | 5 mph at 11:00–13:00 |
+| Maximum hourly wind gust | 14.5 mph at 10:00 | Not provided in the hourly forecast |
+| Minimum temperature | 49°F at 07:00 | 51°F at 11:00 |
+| Maximum precipitation probability | Not requested or shown by the app | 9% at 11:00–13:00 |
+| Hourly precipitation amount | 0 in/hour throughout the ten work-window hours | Not provided in the hourly forecast |
+
+Using the app's displayed session inputs (crane limit 25 mph; no additional concrete temperature limits or cold-weather plan; roofing limit 20 mph and product range 35–100°F), the hand calculations are:
+
+| Activity | Day 1 calculation | Hand rating | UI rating |
+|---|---|---|---|
+| Crane lifts | 14.5 mph peak gust is below the 20 mph caution point (80% of 25 mph). | **Go** | **Go** |
+| Concrete pours | 49–55°F stays within 40–89°F and hourly precipitation is 0 in/hour, below 0.01 in/hour. | **Go** | **Go** |
+| Roofing | 14.5 mph peak gust is below the 16 mph caution point (80% of 20 mph); 49–55°F is more than 5°F inside 35–100°F; hourly precipitation is 0 in/hour. | **Go** | **Go** |
+
+The hand ratings match the app UI. The weather.gov values do **not** exactly match the Open-Meteo values: its hourly forecast response, generated at about 11:36 MST, covered only the remaining 11:00–16:00 portion of the work window. It also provides precipitation probability rather than the hourly precipitation amount used by the app, and does not provide hourly gusts in that response. The sources are broadly consistent on the available mild temperatures and low wind, but this is not a full-window, variable-for-variable validation against weather.gov.
+
+Sources: [Open-Meteo Forecast API](https://open-meteo.com/en/docs); [weather.gov point for these coordinates](https://api.weather.gov/points/40.2338,-111.6585); [weather.gov hourly forecast for its Provo grid cell](https://api.weather.gov/gridpoints/SLC/105,151/forecast/hourly).
+
 ## Out of scope
 
 - Work scheduling, lift engineering, concrete mix design, roofing-system selection, or automatic approval to perform work.
